@@ -1,4 +1,4 @@
-name: Build Android APK (Rafiq Al-Tathbit)
+name: Build Android APK (Rafiq Al-Tathbit v18.4)
 
 on:
   push:
@@ -33,15 +33,17 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Enable Android 13+ Offline Notification & Exact Alarm Permissions
+      - name: Configure Android 13+ Outside-Screen Notifications & Vector Icon
         run: |
-          python3 - << 'PY'
+          python3 - << 'PYEOF'
           import pathlib
+
           mf = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           txt = mf.read_text(encoding='utf-8')
           perms = [
             'android.permission.POST_NOTIFICATIONS',
             'android.permission.SCHEDULE_EXACT_ALARM',
+            'android.permission.USE_EXACT_ALARM',
             'android.permission.RECEIVE_BOOT_COMPLETED',
             'android.permission.WAKE_LOCK'
           ]
@@ -52,8 +54,21 @@ jobs:
           if inject:
             txt = txt.replace('<application', inject + '    <application', 1)
             mf.write_text(txt, encoding='utf-8')
-          print("Patched AndroidManifest.xml cleanly.")
-          PY
+
+          drawable_dir = pathlib.Path('android/app/src/main/res/drawable')
+          drawable_dir.mkdir(parents=True, exist_ok=True)
+          (drawable_dir / 'ic_stat_rafiq.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="24dp"
+              android:height="24dp"
+              android:viewportWidth="24"
+              android:viewportHeight="24">
+              <path
+                  android:fillColor="#FFFFFFFF"
+                  android:pathData="M12,2 L14.8,9.2 L22,12 L14.8,14.8 L12,22 L9.2,14.8 L2,12 L9.2,9.2 Z"/>
+          </vector>
+          ''', encoding='utf-8')
+          print("Configured AndroidManifest.xml and ic_stat_rafiq.xml successfully.")
+          PYEOF
 
       - name: Build Android APK
         working-directory: android
@@ -64,6 +79,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rafiq-altathbit-apk-v18.3
+          name: rafiq-altathbit-apk-v18.4
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
