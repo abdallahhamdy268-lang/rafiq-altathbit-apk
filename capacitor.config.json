@@ -8,8 +8,9 @@
   },
   "plugins": {
     "LocalNotifications": {
-      "smallIcon": "ic_stat_icon_config_sample",
-      "iconColor": "#F6D586"
+      "smallIcon": "ic_stat_rafiq",
+      "iconColor": "#F6D586",
+      "sound": "default"
     },
     "StatusBar": {
       "backgroundColor": "#071226",

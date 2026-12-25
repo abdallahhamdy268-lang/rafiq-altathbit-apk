@@ -1,7 +1,7 @@
 {
   "name": "rafiq-altathbit",
-  "version": "18.3.0",
-  "description": "رفيق التثبيت — رحلة حفظ ومراجعة القرآن الكريم أوفلاين بإشعارات ذكية",
+  "version": "18.4.0",
+  "description": "رفيق التثبيت — حفظ ومراجعة القرآن الكريم أوفلاين + مزامنة سحابية Firebase + إشعارات أندرويد خارجية",
   "private": true,
   "scripts": {
     "cap:sync": "npx cap sync android"
