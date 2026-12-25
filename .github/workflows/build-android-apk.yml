@@ -1,4 +1,4 @@
-name: Build Android APK (Rafiq Al-Tathbit v18.4)
+name: Build Android APK (Rafiq Al-Tathbit v18.5)
 
 on:
   push:
@@ -33,10 +33,44 @@ jobs:
           fi
           npx cap sync android
 
-      - name: Configure Android 13+ Outside-Screen Notifications & Vector Icon
+      - name: Generate Official App Icon, Notification Channel & Permissions
         run: |
+          python3 -m pip install --quiet pillow
           python3 - << 'PYEOF'
           import pathlib
+          from PIL import Image, ImageDraw
+
+          res_dir = pathlib.Path('android/app/src/main/res')
+          icon_path = pathlib.Path('www/icon-512.png')
+          if icon_path.exists():
+            im = Image.open(icon_path).convert('RGBA')
+            densities = {
+              'mipmap-mdpi': (48, 108),
+              'mipmap-hdpi': (72, 162),
+              'mipmap-xhdpi': (96, 216),
+              'mipmap-xxhdpi': (144, 324),
+              'mipmap-xxxhdpi': (192, 432),
+            }
+            for folder, (sz, fg_sz) in densities.items():
+              target = res_dir / folder
+              target.mkdir(parents=True, exist_ok=True)
+              im.resize((sz, sz), Image.Resampling.LANCZOS).save(target / 'ic_launcher.png')
+              r_im = im.resize((sz, sz), Image.Resampling.LANCZOS)
+              mask = Image.new('L', (sz, sz), 0)
+              ImageDraw.Draw(mask).ellipse((0, 0, sz - 1, sz - 1), fill=255)
+              out_r = Image.new('RGBA', (sz, sz), (0, 0, 0, 0))
+              out_r.paste(r_im, (0, 0), mask)
+              out_r.save(target / 'ic_launcher_round.png')
+              canvas = Image.new('RGBA', (fg_sz, fg_sz), (7, 18, 38, 255))
+              inner = int(round(fg_sz * 0.72))
+              off = (fg_sz - inner) // 2
+              fg = im.resize((inner, inner), Image.Resampling.LANCZOS)
+              canvas.paste(fg, (off, off), fg)
+              canvas.save(target / 'ic_launcher_foreground.png')
+            bg_xml = res_dir / 'values' / 'ic_launcher_background.xml'
+            bg_xml.parent.mkdir(parents=True, exist_ok=True)
+            bg_xml.write_text('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#071226</color>\n</resources>\n', encoding='utf-8')
+            print("Generated all Android launcher icons from www/icon-512.png!")
 
           mf = pathlib.Path('android/app/src/main/AndroidManifest.xml')
           txt = mf.read_text(encoding='utf-8')
@@ -55,7 +89,7 @@ jobs:
             txt = txt.replace('<application', inject + '    <application', 1)
             mf.write_text(txt, encoding='utf-8')
 
-          drawable_dir = pathlib.Path('android/app/src/main/res/drawable')
+          drawable_dir = res_dir / 'drawable'
           drawable_dir.mkdir(parents=True, exist_ok=True)
           (drawable_dir / 'ic_stat_rafiq.xml').write_text('''<vector xmlns:android="http://schemas.android.com/apk/res/android"
               android:width="24dp"
@@ -79,6 +113,6 @@ jobs:
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
         with:
-          name: rafiq-altathbit-apk-v18.4
+          name: rafiq-altathbit-apk-v18.5
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 30
