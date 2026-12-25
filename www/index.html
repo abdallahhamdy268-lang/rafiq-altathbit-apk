@@ -1486,6 +1486,314 @@ body, .topbar, .side-panel, .journey-stage {
   white-space: nowrap;
 }
 
+
+/* ==========================================================================
+   v19.0 NATIVE MULTI-SCREEN ADAPTIVE MOBILE UI (Material 3 + Apple HIG 2026)
+   - Desktop / Tablet Landscape (>= 840px): Canonical Two-Pane Split preserved
+   - Compact Phone / Portrait (< 840px): Single-Pane Full-Screen + Bottom Nav
+   ========================================================================== */
+.mobile-bottom-nav {
+  display: none;
+}
+.mobile-today-switch {
+  display: none;
+}
+
+@media (max-width: 839px) {
+  html, body {
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* 1. Ultra-Clean Single-Row Top Header with Safe-Area Top Inset */
+  .topbar {
+    min-height: calc(56px + env(safe-area-inset-top, 0px));
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 14px 8px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+  .brand-group {
+    gap: 9px;
+    min-width: 0;
+  }
+  .brand-emblem {
+    width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+  .brand-title {
+    font-size: 16px;
+    line-height: 1.25;
+    white-space: nowrap;
+  }
+  .brand-sub,
+  .streak-pill,
+  .journey-mode-switch,
+  #btn-help-guide,
+  #btn-khatim-plan,
+  #btn-toggle-panel,
+  .legend-pills {
+    display: none !important;
+  }
+  .topbar-actions {
+    gap: 6px;
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+  .points-pill {
+    padding: 5px 10px;
+    min-height: 34px;
+    font-size: 12px;
+  }
+  #btn-mood-cycle {
+    padding: 5px 10px;
+    min-height: 36px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  #btn-mood-cycle span {
+    max-width: 92px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* 2. Full-Screen Single-Pane Workspace (ZERO 50/50 split on phones!) */
+  .workspace-split,
+  .workspace-split.panel-collapsed,
+  .workspace-split.is-habits-mode {
+    display: block !important;
+    position: relative;
+    height: calc(100dvh - 56px - env(safe-area-inset-top, 0px) - 68px - env(safe-area-inset-bottom, 0px));
+    min-height: 0;
+    overflow: hidden;
+  }
+
+  .side-plan-panel,
+  .journey-stage {
+    position: absolute;
+    inset: 0;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    border: none !important;
+    overflow: hidden;
+  }
+
+  /* Route visibility cleanly by body[data-mobile-view] */
+  body[data-mobile-view="today"] .side-plan-panel,
+  body[data-mobile-view="tools"] .side-plan-panel {
+    display: flex !important;
+    flex-direction: column;
+    z-index: 4;
+  }
+  body[data-mobile-view="today"] .journey-stage,
+  body[data-mobile-view="tools"] .journey-stage {
+    display: none !important;
+  }
+
+  body[data-mobile-view="oasis"] .journey-stage,
+  body[data-mobile-view="habits"] .journey-stage {
+    display: flex !important;
+    flex-direction: column;
+    z-index: 4;
+  }
+  body[data-mobile-view="oasis"] .side-plan-panel,
+  body[data-mobile-view="habits"] .side-plan-panel {
+    display: none !important;
+  }
+
+  /* Hide redundant desktop panel tabs on mobile; show sleek Today switcher only in Today view */
+  .panel-tabs {
+    display: none !important;
+  }
+  body[data-mobile-view="today"] .mobile-today-switch {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    padding: 10px 16px 8px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .mt-btn {
+    min-height: 40px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+  }
+  .mt-btn.active {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-ink);
+    border-color: transparent;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
+  }
+
+  /* 3. Spacious, Readable Mobile Content Scroll & 48px Touch Ergonomics */
+  .side-panel-body {
+    flex: 1;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 14px 16px 32px !important;
+    gap: 14px;
+  }
+  .side-panel-body .card {
+    padding: 16px !important;
+    border-radius: 18px !important;
+  }
+  .side-panel-body .card-title {
+    font-size: 15.5px !important;
+    margin-bottom: 10px;
+  }
+  .side-panel-body .sheet-sub {
+    font-size: 13.5px !important;
+    line-height: 1.75 !important;
+  }
+  .side-panel-body .btn-primary,
+  .side-panel-body .btn-secondary,
+  .side-panel-body .btn-gold {
+    min-height: 46px !important;
+    font-size: 14px !important;
+    border-radius: 14px !important;
+    padding: 10px 14px !important;
+  }
+  .side-panel-body .pill-btn {
+    min-height: 40px !important;
+    font-size: 13px !important;
+    padding: 8px 12px !important;
+  }
+  .side-panel-body input[type="email"],
+  .side-panel-body input[type="password"],
+  .side-panel-body input[type="text"],
+  .side-panel-body input[type="search"] {
+    min-height: 46px !important;
+    font-size: 15px !important;
+    padding: 10px 13px !important;
+    border-radius: 12px !important;
+  }
+
+  /* Full-Screen Oasis & Habits Stage Controls */
+  .stage-controls {
+    padding: 10px 14px;
+    justify-content: center;
+  }
+  body[data-mobile-view="habits"] .stage-controls {
+    display: none !important;
+  }
+  .view-switcher {
+    width: 100%;
+    max-width: 340px;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+  }
+  .view-btn {
+    min-height: 40px;
+    font-size: 13px;
+  }
+  .habits-stage-host {
+    padding: 14px 16px 32px !important;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* 4. Fixed Native Bottom Navigation Bar (Material 3 / Apple HIG) */
+  .mobile-bottom-nav {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    align-items: center;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding: 6px 8px calc(6px + env(safe-area-inset-bottom, 0px));
+    background: color-mix(in srgb, var(--surface) 92%, transparent);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-top: 1px solid var(--border);
+    box-shadow: 0 -6px 24px rgba(0, 0, 0, 0.22);
+    z-index: 40;
+  }
+  .mnav-btn {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    min-height: 54px;
+    border: none;
+    border-radius: 14px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 11.5px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+  }
+  .mnav-btn:active {
+    transform: scale(0.95);
+  }
+  .mnav-ic {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 38px;
+    height: 28px;
+    border-radius: 999px;
+    transition: background 0.18s ease, color 0.18s ease;
+  }
+  .mnav-btn.active {
+    color: var(--ink);
+  }
+  .mnav-btn.active .mnav-ic {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-ink);
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.18);
+  }
+  .mnav-badge {
+    position: absolute;
+    top: 4px;
+    inset-inline-start: calc(50% + 10px);
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 999px;
+    background: #f59e0b;
+    color: #071226;
+    font-size: 10.5px;
+    font-weight: 800;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+  }
+  .mnav-badge[hidden] {
+    display: none !important;
+  }
+
+  /* Keep toast above the bottom navigation bar on mobile */
+  #toast-bar {
+    bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
+    max-width: calc(100vw - 32px);
+    font-size: 13.5px;
+  }
+
+  /* Make modals full-bleed comfortable bottom sheets on mobile */
+  .drawer-backdrop .modal-card,
+  .drawer-backdrop .sheet-card {
+    width: calc(100vw - 20px) !important;
+    max-height: 88dvh !important;
+    border-radius: 20px !important;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -1518,6 +1826,11 @@ body, .topbar, .side-panel, .journey-stage {
   <div class="workspace-split">
     <!-- Side-by-Side Plan, Habits & City Panel (Never covers the world!) -->
     <aside class="side-plan-panel" aria-label="لوحة الخطة والعادات">
+      <div id="mobile-today-switch" class="mobile-today-switch" role="group" aria-label="مسار اليوم">
+        <button type="button" class="mt-btn active" data-mt="hifz">الحفظ والمراجعة</button>
+        <button type="button" class="mt-btn" data-mt="read">ورد القراءة</button>
+        <button type="button" class="mt-btn" data-mt="city">المحطة</button>
+      </div>
       <nav class="panel-tabs" role="tablist">
         <button type="button" class="panel-tab active" data-tab="mission" role="tab">
           <span id="ic-tab-mission" class="btn-ic"></span>
@@ -1558,6 +1871,28 @@ body, .topbar, .side-panel, .journey-stage {
       <div id="habits-stage-host" class="habits-stage-host" hidden></div>
     </main>
   </div>
+
+
+  <!-- v19.0 Native Adaptive Mobile Bottom Navigation Bar (< 840px) -->
+  <nav id="mobile-bottom-nav" class="mobile-bottom-nav" aria-label="التنقل الرئيسي">
+    <button type="button" class="mnav-btn active" data-mnav="today">
+      <span id="ic-mnav-today" class="mnav-ic"></span>
+      <span class="mnav-lbl">اليوم</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mnav="oasis">
+      <span id="ic-mnav-oasis" class="mnav-ic"></span>
+      <span class="mnav-lbl">الواحة</span>
+    </button>
+    <button type="button" class="mnav-btn" data-mnav="habits">
+      <span id="ic-mnav-habits" class="mnav-ic"></span>
+      <span class="mnav-lbl">عاداتي</span>
+      <span id="mnav-habits-badge" class="mnav-badge" hidden></span>
+    </button>
+    <button type="button" class="mnav-btn" data-mnav="tools">
+      <span id="ic-mnav-tools" class="mnav-ic"></span>
+      <span class="mnav-lbl">الإعدادات</span>
+    </button>
+  </nav>
 
   <!-- Focused Modals (only for active Focus Session, Khatim Config, and First-Time Onboarding) -->
   <div id="khatim-modal" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="خطة الخاتم"></div>
@@ -5553,7 +5888,7 @@ body, .topbar, .side-panel, .journey-stage {
           ${bodyHtml}
           <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:12px;">
             <div>
-              ${draft.step > 1 ? `<button type="button" id="ob-back" class="btn-secondary">السابق</button>` : `<button type="button" id="ob-import" class="btn-secondary">استيراد نسخة</button>`}
+              ${draft.step > 1 ? `<button type="button" id="ob-back" class="btn-secondary">السابق</button>` : `<button type="button" id="btn-ob-cloud-login" class="btn-gold">لديّ حساب سحابي</button><button type="button" id="ob-import" class="btn-secondary">استيراد نسخة</button>`}
             </div>
             <button type="button" id="ob-next" class="btn-primary">${draft.step < 3 ? 'التالي' : 'ابدأ رحلتي الآن'}</button>
           </div>
@@ -5643,6 +5978,7 @@ body, .topbar, .side-panel, .journey-stage {
       if (pagesInp) pagesInp.addEventListener('input', () => { draft.activePagesDone = Math.max(0, Math.min(selectedSurah.pages - 0.5, Number(pagesInp.value) || 0)); });
 
       if (container.querySelector('#ob-skip')) container.querySelector('#ob-skip').addEventListener('click', () => { container.classList.remove('open'); onSkip(); });
+      if (container.querySelector('#btn-ob-cloud-login')) container.querySelector('#btn-ob-cloud-login').addEventListener('click', () => window.dispatchEvent(new CustomEvent('rafiq:open-cloud-login')));
       if (container.querySelector('#ob-import')) container.querySelector('#ob-import').addEventListener('click', () => onImportClick());
       if (container.querySelector('#ob-back')) container.querySelector('#ob-back').addEventListener('click', () => { draft.step -= 1; draw(); });
       container.querySelector('#ob-next').addEventListener('click', () => {
@@ -5767,6 +6103,10 @@ body, .topbar, .side-panel, .journey-stage {
     if ($('ic-tab-habits')) $('ic-tab-habits').innerHTML = Icons.habits(17);
     if ($('ic-tab-city')) $('ic-tab-city').innerHTML = Icons.dome(17);
     if ($('ic-tab-tools')) $('ic-tab-tools').innerHTML = Icons.tools(17);
+    if ($('ic-mnav-today')) $('ic-mnav-today').innerHTML = Icons.mission(19);
+    if ($('ic-mnav-oasis')) $('ic-mnav-oasis').innerHTML = Icons.dome(19);
+    if ($('ic-mnav-habits')) $('ic-mnav-habits').innerHTML = Icons.habits(19);
+    if ($('ic-mnav-tools')) $('ic-mnav-tools').innerHTML = Icons.tools(19);
   }
 
   let lastResolvedMoodId = null;
@@ -5832,6 +6172,17 @@ body, .topbar, .side-panel, .journey-stage {
 
     const hab = Engine.getTodayHabits(state, today);
     if ($('habits-badge')) $('habits-badge').textContent = `${hab.doneCount}/${hab.total}`;
+    const mBadge = $('mnav-habits-badge');
+    if (mBadge) {
+      const rem = Math.max(0, (hab.total || 0) - (hab.doneCount || 0));
+      mBadge.textContent = String(rem);
+      mBadge.hidden = rem === 0;
+    }
+    const mtWrap = $('mobile-today-switch');
+    if (mtWrap) {
+      const curMt = activeTab === 'city' ? 'city' : (appJourneyMode === 'read' ? 'read' : 'hifz');
+      mtWrap.querySelectorAll('.mt-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-mt') === curMt));
+    }
 
     applyMood();
 
@@ -6746,7 +7097,7 @@ body, .topbar, .side-panel, .journey-stage {
           <div class="card-title" style="margin-bottom:2px;">${Icons.book(15)} قانوني ومعلومات التطبيق</div>
           <button type="button" id="tool-privacy" class="btn-secondary" style="text-align:right;">سياسة الخصوصية</button>
           <button type="button" id="tool-terms" class="btn-secondary" style="text-align:right;">شروط الاستخدام وبيانات الناشر</button>
-          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v18.5 • أوفلاين + سحابي</div>
+          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v19.0 • أوفلاين + سحابي</div>
         </div>
       `;
 
@@ -6943,7 +7294,7 @@ body, .topbar, .side-panel, .journey-stage {
       const btnTerms = $('tool-terms');
       if (btnTerms) {
         btnTerms.addEventListener('click', () => {
-          window.alert('شروط الاستخدام وبيانات الناشر:\n\n• تطبيق «رفيق التثبيت» (الإصدار v18.5) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم والعادات اليومية.\n• إشراف وتطوير: أ/ عبدالله حمدي.\n• التطبيق مخصص للاستخدام الشخصي والتعليمي.');
+          window.alert('شروط الاستخدام وبيانات الناشر:\n\n• تطبيق «رفيق التثبيت» (الإصدار v19.0) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم والعادات اليومية.\n• إشراف وتطوير: أ/ عبدالله حمدي.\n• التطبيق مخصص للاستخدام الشخصي والتعليمي.');
         });
       }
       host.querySelectorAll('[data-notif-wake]').forEach((b) => b.addEventListener('click', async () => {
@@ -7957,6 +8308,47 @@ body, .topbar, .side-panel, .journey-stage {
 
   async function init() {
     renderStaticIcons();
+
+    function setMobileView(view) {
+      const v = ['today', 'oasis', 'habits', 'tools'].includes(view) ? view : 'today';
+      document.body.setAttribute('data-mobile-view', v);
+      document.querySelectorAll('#mobile-bottom-nav .mnav-btn').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-mnav') === v);
+      });
+      if (v === 'today') {
+        if (appJourneyMode === 'habits') appJourneyMode = 'hifz';
+        if (activeTab === 'tools') activeTab = 'mission';
+      } else if (v === 'oasis') {
+        if (appJourneyMode === 'habits') appJourneyMode = 'hifz';
+      } else if (v === 'habits') {
+        appJourneyMode = 'habits';
+      } else if (v === 'tools') {
+        if (appJourneyMode === 'habits') appJourneyMode = 'hifz';
+        activeTab = 'tools';
+      }
+      refreshAll();
+    }
+    document.body.setAttribute('data-mobile-view', 'today');
+    document.querySelectorAll('#mobile-bottom-nav .mnav-btn').forEach((btn) => {
+      btn.addEventListener('click', () => setMobileView(btn.getAttribute('data-mnav')));
+    });
+    document.querySelectorAll('#mobile-today-switch .mt-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mt = btn.getAttribute('data-mt');
+        if (mt === 'read') { appJourneyMode = 'read'; activeTab = 'mission'; }
+        else if (mt === 'city') { if (appJourneyMode === 'habits') appJourneyMode = 'hifz'; activeTab = 'city'; }
+        else { appJourneyMode = 'hifz'; activeTab = 'mission'; }
+        refreshAll();
+      });
+    });
+    window.addEventListener('rafiq:open-cloud-login', () => {
+      $('onboarding-modal').classList.remove('open');
+      setMobileView('tools');
+      setTimeout(() => {
+        const inp = $('cloud-email-input');
+        if (inp) inp.focus();
+      }, 150);
+    });
     Journey.startAmbientMotes($('ambient-motes-canvas'));
     const loaded = await Storage.loadState();
     state = loaded || Engine.createInitialState();
@@ -8080,7 +8472,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=18.4').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=19.0').catch(function () {});
     }
   </script>
 </body>
