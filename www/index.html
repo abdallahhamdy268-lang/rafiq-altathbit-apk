@@ -4025,6 +4025,9 @@ body, .topbar, .side-panel, .journey-stage {
     };
   }
 
+  const ANDROID_CHANNEL_ID = 'rafiq_smart_alerts';
+  let nativeChannelReady = false;
+
   function isCapacitorLocalAvailable() {
     return Boolean(
       typeof window !== 'undefined' &&
@@ -4032,6 +4035,40 @@ body, .topbar, .side-panel, .journey-stage {
       window.Capacitor.Plugins &&
       window.Capacitor.Plugins.LocalNotifications
     );
+  }
+
+  async function ensureNativeChannelAndPermission() {
+    if (!isCapacitorLocalAvailable()) return 'unavailable';
+    const LocalNotifications = window.Capacitor.Plugins.LocalNotifications;
+    let granted = false;
+    try {
+      if (LocalNotifications.checkPermissions) {
+        const cur = await LocalNotifications.checkPermissions();
+        if (cur && cur.display === 'granted') granted = true;
+      }
+      if (!granted && LocalNotifications.requestPermissions) {
+        const res = await LocalNotifications.requestPermissions();
+        if (res && res.display === 'granted') granted = true;
+      }
+    } catch (_) {}
+    if (!granted) return 'denied';
+    if (!nativeChannelReady && LocalNotifications.createChannel) {
+      try {
+        await LocalNotifications.createChannel({
+          id: ANDROID_CHANNEL_ID,
+          name: 'تذكيرات رفيق التثبيت',
+          description: 'إشعارات ذكية للعادات والورد اليومي والمراجعة',
+          importance: 4,
+          visibility: 1,
+          sound: 'default',
+          vibration: true,
+          lights: true,
+          lightColor: '#F6D586'
+        });
+        nativeChannelReady = true;
+      } catch (_) {}
+    }
+    return 'granted';
   }
 
   function getPermissionStatus() {
@@ -4042,12 +4079,7 @@ body, .topbar, .side-panel, .journey-stage {
 
   async function requestPermission() {
     if (isCapacitorLocalAvailable()) {
-      try {
-        const res = await window.Capacitor.Plugins.LocalNotifications.requestPermissions();
-        return res && res.display === 'granted' ? 'granted' : 'denied';
-      } catch (_) {
-        return 'denied';
-      }
+      return await ensureNativeChannelAndPermission();
     }
     if (typeof Notification === 'undefined') return 'unsupported';
     if (Notification.permission === 'granted') return 'granted';
@@ -4120,6 +4152,10 @@ body, .topbar, .side-panel, .journey-stage {
     // Path 1: Native Android / Capacitor OS-Level Offline Alarms (Today + Next 3 Days!)
     if (isCapacitorLocalAvailable()) {
       try {
+        const permStatus = await ensureNativeChannelAndPermission();
+        if (permStatus !== 'granted') {
+          return { scheduled: 0, mode: 'permission_needed' };
+        }
         const LocalNotifications = window.Capacitor.Plugins.LocalNotifications;
         const cancelIds = [];
         for (let cid = 1801; cid <= 1824; cid += 1) cancelIds.push({ id: cid });
@@ -4141,6 +4177,9 @@ body, .topbar, .side-panel, .journey-stage {
               id: nextId++,
               title: item.title,
               body: item.body,
+              channelId: ANDROID_CHANNEL_ID,
+              smallIcon: 'ic_stat_rafiq',
+              iconColor: '#F6D586',
               schedule: { at: fireAt, allowWhileIdle: true },
               extra: { targetMode: item.targetMode, targetTab: item.targetTab }
             });
@@ -4187,8 +4226,31 @@ body, .topbar, .side-panel, .journey-stage {
       targetMode: 'habits',
       targetTab: 'mission'
     };
+    if (isCapacitorLocalAvailable()) {
+      try {
+        const permStatus = await ensureNativeChannelAndPermission();
+        if (permStatus !== 'granted') {
+          return { delivered: false, native: true, reason: 'denied', item: sample };
+        }
+        const LocalNotifications = window.Capacitor.Plugins.LocalNotifications;
+        try { await LocalNotifications.cancel({ notifications: [{ id: 1899 }] }); } catch (_) {}
+        await LocalNotifications.schedule({
+          notifications: [{
+            id: 1899,
+            title: sample.title,
+            body: sample.body,
+            channelId: ANDROID_CHANNEL_ID,
+            smallIcon: 'ic_stat_rafiq',
+            iconColor: '#F6D586',
+            schedule: { at: new Date(Date.now() + 4000), allowWhileIdle: true },
+            extra: { targetMode: sample.targetMode || 'habits', targetTab: sample.targetTab || 'mission' }
+          }]
+        });
+        return { delivered: true, native: true, delaySeconds: 4, item: sample };
+      } catch (_) {}
+    }
     const delivered = await dispatchWebNotification(sample);
-    return { delivered, item: sample };
+    return { delivered, native: false, item: sample };
   }
 
 
@@ -4215,6 +4277,351 @@ body, .topbar, .side-panel, .journey-stage {
     module.exports = OasisNotifications;
   } else {
     root.OasisNotifications = OasisNotifications;
+  }
+})(typeof window !== 'undefined' ? window : globalThis);
+
+</script>
+  <script>
+(function (root) {
+  'use strict';
+
+  const FIREBASE_CONFIG = {
+    apiKey: 'AIzaSyA9x8XinQmBIm-B3V6BCtsOSCHh-ZPBXA8',
+    authDomain: 'rafiq-altathbit.firebaseapp.com',
+    projectId: 'rafiq-altathbit',
+    storageBucket: 'rafiq-altathbit.firebasestorage.app',
+    messagingSenderId: '473274579421',
+    appId: '1:473274579421:web:535d32b1c4ccafd3dcde34'
+  };
+
+  const SESSION_KEY = 'rafiq_cloud_session_v1';
+  const AUTH_BASE = 'https://identitytoolkit.googleapis.com/v1/accounts';
+  const TOKEN_URL = `https://securetoken.googleapis.com/v1/token?key=${FIREBASE_CONFIG.apiKey}`;
+  const FIRESTORE_BASE = `https://firestore.googleapis.com/v1/projects/${FIREBASE_CONFIG.projectId}/databases/(default)/documents/users`;
+
+  let autoSyncTimer = null;
+  let syncInFlight = false;
+  let latestPendingState = null;
+
+  function translateError(code) {
+    const c = String(code || '').toUpperCase();
+    if (c.includes('EMAIL_EXISTS')) return 'هذا البريد مسجّل بالفعل — جرّب «تسجيل الدخول» بدلاً من إنشاء حساب جديد.';
+    if (c.includes('INVALID_LOGIN_CREDENTIALS') || c.includes('EMAIL_NOT_FOUND') || c.includes('INVALID_PASSWORD')) {
+      return 'البريد الإلكتروني أو كلمة المرور غير صحيحة.';
+    }
+    if (c.includes('WEAK_PASSWORD')) return 'كلمة المرور ضعيفة — يرجى اختيار 6 أحرف أو أرقام على الأقل.';
+    if (c.includes('INVALID_EMAIL')) return 'صيغة البريد الإلكتروني غير صحيحة.';
+    if (c.includes('TOO_MANY_ATTEMPTS')) return 'محاولات كثيرة متتالية — انتظر قليلاً ثم أعد المحاولة.';
+    if (c.includes('USER_DISABLED')) return 'تم إيقاف هذا الحساب.';
+    if (c.includes('PERMISSION_DENIED')) return 'انتهت جلسة الأمان — يرجى تسجيل الدخول مرة أخرى.';
+    if (c.includes('OFFLINE') || c.includes('NETWORK')) return 'لا يوجد اتصال بالإنترنت حالياً — تم حفظ تقدمك محلياً وسيتمت المزامنة تلقائياً عند عودة النت.';
+    return 'تعذّر الاتصال بالسحابة حالياً — تقدمك محفوظ بأمان على جهازك.';
+  }
+
+  function loadSession() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      return parsed && parsed.uid && parsed.refreshToken ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveSession(session) {
+    try {
+      if (!session) {
+        localStorage.removeItem(SESSION_KEY);
+      } else {
+        localStorage.setItem(SESSION_KEY, JSON.stringify(session));
+      }
+    } catch (_) {}
+  }
+
+  function isOnline() {
+    return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+  }
+
+  function getUser() {
+    const s = loadSession();
+    if (!s) return null;
+    return {
+      uid: s.uid,
+      email: s.email,
+      lastSyncAt: s.lastSyncAt || null,
+      pendingSync: Boolean(s.pendingSync)
+    };
+  }
+
+  async function postJson(url, body) {
+    if (!isOnline()) {
+      const err = new Error('OFFLINE');
+      err.code = 'OFFLINE';
+      throw err;
+    }
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body)
+      });
+    } catch (_) {
+      const err = new Error('NETWORK');
+      err.code = 'NETWORK';
+      throw err;
+    }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const code = (data && data.error && data.error.message) || `HTTP_${res.status}`;
+      const err = new Error(translateError(code));
+      err.code = code;
+      throw err;
+    }
+    return data;
+  }
+
+  async function signUp(email, password) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPass = String(password || '');
+    if (!cleanEmail || !cleanEmail.includes('@')) throw new Error(translateError('INVALID_EMAIL'));
+    if (cleanPass.length < 6) throw new Error(translateError('WEAK_PASSWORD'));
+
+    const data = await postJson(`${AUTH_BASE}:signUp?key=${FIREBASE_CONFIG.apiKey}`, {
+      email: cleanEmail,
+      password: cleanPass,
+      returnSecureToken: true
+    });
+    const session = {
+      uid: data.localId,
+      email: data.email || cleanEmail,
+      idToken: data.idToken,
+      refreshToken: data.refreshToken,
+      expiresAt: Date.now() + (Number(data.expiresIn || 3600) * 1000),
+      lastSyncAt: null,
+      pendingSync: false
+    };
+    saveSession(session);
+    return getUser();
+  }
+
+  async function signIn(email, password) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    const cleanPass = String(password || '');
+    if (!cleanEmail || !cleanEmail.includes('@')) throw new Error(translateError('INVALID_EMAIL'));
+    if (!cleanPass) throw new Error('يرجى إدخال كلمة المرور.');
+
+    const data = await postJson(`${AUTH_BASE}:signInWithPassword?key=${FIREBASE_CONFIG.apiKey}`, {
+      email: cleanEmail,
+      password: cleanPass,
+      returnSecureToken: true
+    });
+    const session = {
+      uid: data.localId,
+      email: data.email || cleanEmail,
+      idToken: data.idToken,
+      refreshToken: data.refreshToken,
+      expiresAt: Date.now() + (Number(data.expiresIn || 3600) * 1000),
+      lastSyncAt: null,
+      pendingSync: false
+    };
+    saveSession(session);
+    return getUser();
+  }
+
+  async function sendPasswordReset(email) {
+    const cleanEmail = String(email || '').trim().toLowerCase();
+    if (!cleanEmail || !cleanEmail.includes('@')) throw new Error(translateError('INVALID_EMAIL'));
+    await postJson(`${AUTH_BASE}:sendOobCode?key=${FIREBASE_CONFIG.apiKey}`, {
+      requestType: 'PASSWORD_RESET',
+      email: cleanEmail
+    });
+    return true;
+  }
+
+  function signOut() {
+    clearTimeout(autoSyncTimer);
+    latestPendingState = null;
+    saveSession(null);
+  }
+
+  async function ensureFreshToken() {
+    const s = loadSession();
+    if (!s) throw new Error('غير مسجّل الدخول.');
+    if (s.idToken && s.expiresAt && Date.now() < s.expiresAt - 60000) {
+      return s;
+    }
+    if (!isOnline()) {
+      const err = new Error('OFFLINE');
+      err.code = 'OFFLINE';
+      throw err;
+    }
+    const res = await fetch(TOKEN_URL, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: `grant_type=refresh_token&refresh_token=${encodeURIComponent(s.refreshToken)}`
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.id_token) {
+      const err = new Error(translateError('PERMISSION_DENIED'));
+      err.code = 'PERMISSION_DENIED';
+      throw err;
+    }
+    const updated = Object.assign({}, s, {
+      idToken: data.id_token,
+      refreshToken: data.refresh_token || s.refreshToken,
+      expiresAt: Date.now() + (Number(data.expires_in || 3600) * 1000)
+    });
+    saveSession(updated);
+    return updated;
+  }
+
+  async function pullState() {
+    const s = await ensureFreshToken();
+    const url = `${FIRESTORE_BASE}/${encodeURIComponent(s.uid)}`;
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'GET',
+        headers: { Authorization: `Bearer ${s.idToken}` }
+      });
+    } catch (_) {
+      const err = new Error(translateError('NETWORK'));
+      err.code = 'NETWORK';
+      throw err;
+    }
+    if (res.status === 404) return null;
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) {
+      const code = (data && data.error && data.error.status) || `HTTP_${res.status}`;
+      const err = new Error(translateError(code));
+      err.code = code;
+      throw err;
+    }
+    const fields = data && data.fields;
+    const rawPayload = fields && fields.payload && fields.payload.stringValue;
+    if (!rawPayload) return null;
+    const parsedState = JSON.parse(rawPayload);
+    const updatedAt = (fields.updatedAt && fields.updatedAt.stringValue) || parsedState.updatedAt || null;
+    return { state: parsedState, updatedAt };
+  }
+
+  async function pushState(state) {
+    const s = await ensureFreshToken();
+    const nowIso = (state && state.updatedAt) || new Date().toISOString();
+    const payloadStr = JSON.stringify(state);
+    const url = `${FIRESTORE_BASE}/${encodeURIComponent(s.uid)}`;
+    let res;
+    try {
+      res = await fetch(url, {
+        method: 'PATCH',
+        headers: {
+          Authorization: `Bearer ${s.idToken}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          fields: {
+            payload: { stringValue: payloadStr },
+            updatedAt: { stringValue: nowIso },
+            email: { stringValue: s.email || '' },
+            appVersion: { stringValue: '18.4' }
+          }
+        })
+      });
+    } catch (_) {
+      saveSession(Object.assign({}, s, { pendingSync: true }));
+      const err = new Error(translateError('NETWORK'));
+      err.code = 'NETWORK';
+      throw err;
+    }
+    if (!res.ok) {
+      const data = await res.json().catch(() => ({}));
+      const code = (data && data.error && data.error.status) || `HTTP_${res.status}`;
+      saveSession(Object.assign({}, s, { pendingSync: true }));
+      const err = new Error(translateError(code));
+      err.code = code;
+      throw err;
+    }
+    saveSession(Object.assign({}, s, { lastSyncAt: nowIso, pendingSync: false }));
+    return { ok: true, syncedAt: nowIso };
+  }
+
+  async function smartSync(localState) {
+    const s = loadSession();
+    if (!s) return { action: 'signed_out', state: localState };
+    if (!isOnline()) {
+      saveSession(Object.assign({}, s, { pendingSync: true }));
+      return { action: 'offline', state: localState };
+    }
+    const remote = await pullState();
+    const localTs = Date.parse((localState && localState.updatedAt) || '') || 0;
+    const remoteTs = Date.parse((remote && remote.updatedAt) || '') || 0;
+    const localDone = Boolean(localState && localState.onboardingDone);
+    const remoteDone = Boolean(remote && remote.state && remote.state.onboardingDone);
+
+    if (remote && remote.state && ((!localDone && remoteDone) || (remoteTs > localTs && remoteDone))) {
+      const cur = loadSession();
+      if (cur) saveSession(Object.assign({}, cur, { lastSyncAt: remote.updatedAt || new Date().toISOString(), pendingSync: false }));
+      return { action: 'pulled', state: remote.state, syncedAt: remote.updatedAt };
+    }
+    const res = await pushState(localState);
+    return { action: 'pushed', state: localState, syncedAt: res.syncedAt };
+  }
+
+  function scheduleAutoSync(state) {
+    const s = loadSession();
+    if (!s || !state) return;
+    latestPendingState = state;
+    if (!isOnline()) {
+      saveSession(Object.assign({}, s, { pendingSync: true }));
+      return;
+    }
+    clearTimeout(autoSyncTimer);
+    autoSyncTimer = setTimeout(async () => {
+      if (syncInFlight || !latestPendingState) return;
+      syncInFlight = true;
+      try {
+        await pushState(latestPendingState);
+        if (typeof window !== 'undefined') {
+          window.dispatchEvent(new CustomEvent('rafiq:cloud-synced'));
+        }
+      } catch (_) {
+        // Silently stays pending until online
+      } finally {
+        syncInFlight = false;
+      }
+    }, 3500);
+  }
+
+  if (typeof window !== 'undefined') {
+    window.addEventListener('online', () => {
+      const s = loadSession();
+      if (s && s.pendingSync && latestPendingState) {
+        scheduleAutoSync(latestPendingState);
+      }
+    });
+  }
+
+  const OasisCloudSync = {
+    FIREBASE_CONFIG,
+    getUser,
+    isOnline,
+    signUp,
+    signIn,
+    signOut,
+    sendPasswordReset,
+    pullState,
+    pushState,
+    smartSync,
+    scheduleAutoSync,
+    translateError
+  };
+
+  if (typeof module !== 'undefined' && module.exports) {
+    module.exports = OasisCloudSync;
+  } else {
+    root.OasisCloudSync = OasisCloudSync;
   }
 })(typeof window !== 'undefined' ? window : globalThis);
 
@@ -5265,6 +5672,7 @@ body, .topbar, .side-panel, .journey-stage {
   const QuranData = root.QuranData;
   const Engine = root.OasisEngine;
   const Notif = root.OasisNotifications;
+  const CloudSync = root.OasisCloudSync;
   const Storage = root.StorageAdapter || { loadState: async () => null, saveState: async () => {} };
   const Icons = root.OasisIcons;
   const Journey = root.OasisJourneyMap;
@@ -5325,10 +5733,14 @@ body, .topbar, .side-panel, .journey-stage {
     }
   }
 
-  async function saveState() {
+  async function saveState(opts) {
+    if (state) state.updatedAt = new Date().toISOString();
     try { await Storage.saveState(state); } catch (_) {}
     if (Notif && state) {
       try { Notif.syncSchedule(state); } catch (_) {}
+    }
+    if (CloudSync && state && !(opts && opts.skipCloud)) {
+      try { CloudSync.scheduleAutoSync(state); } catch (_) {}
     }
   }
 
@@ -6162,7 +6574,41 @@ body, .topbar, .side-panel, .journey-stage {
       }
     } else {
       const strip = Engine.getSevenDayStrip(state, today);
+      const cloudUser = CloudSync ? CloudSync.getUser() : null;
+      const cloudCardHtml = !CloudSync ? '' : (cloudUser ? `
+        <div class="card" id="tools-cloud-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div class="card-title" style="margin-bottom:0;">${Icons.star4(15)} الحفظ السحابي (حسابك)</div>
+            <span class="done-badge" style="font-size:10.5px;">${cloudUser.pendingSync ? 'بانتظار الإنترنت' : 'مُزامَن ✦'}</span>
+          </div>
+          <p class="sheet-sub" style="margin-bottom:8px;word-break:break-word;">مسجّل الدخول بـ: <strong style="color:var(--ink);">${cloudUser.email}</strong>${cloudUser.lastSyncAt ? `<br>آخر مزامنة: ${new Date(cloudUser.lastSyncAt).toLocaleString('ar-EG', { hour: '2-digit', minute: '2-digit', day: 'numeric', month: 'short' })}` : ''}</p>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btn-cloud-sync-now" class="btn-primary" style="flex:1;min-height:36px;font-size:12px;">مزامنة الآن</button>
+            <button type="button" id="btn-cloud-restore" class="btn-secondary" style="flex:1;min-height:36px;font-size:12px;">استعادة من السحابة</button>
+            <button type="button" id="btn-cloud-logout" class="btn-secondary" style="min-height:36px;font-size:12px;padding:0 12px;">خروج</button>
+          </div>
+        </div>
+      ` : `
+        <div class="card" id="tools-cloud-card">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:6px;">
+            <div class="card-title" style="margin-bottom:0;">${Icons.star4(15)} حفظ تقدمك في السحابة</div>
+            <span class="sheet-sub" style="font-size:10.5px;">مجاني • أوفلاين أولاً</span>
+          </div>
+          <p class="sheet-sub" style="margin-bottom:8px;">سجّل ببريدك الإلكتروني لتحفظ حفظك ومراجعتك وعاداتك تلقائياً وتستعيدها على أي هاتف آخر.</p>
+          <div style="display:flex;flex-direction:column;gap:7px;margin-bottom:8px;">
+            <input type="email" id="cloud-email-input" dir="ltr" autocomplete="email" placeholder="name@example.com" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-subtle);color:var(--ink);font-family:inherit;font-size:13px;" />
+            <input type="password" id="cloud-pass-input" dir="ltr" autocomplete="current-password" placeholder="كلمة المرور (6 أحرف أو أكثر)" style="width:100%;box-sizing:border-box;padding:9px 11px;border-radius:10px;border:1px solid var(--border);background:var(--surface-subtle);color:var(--ink);font-family:inherit;font-size:13px;" />
+          </div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;">
+            <button type="button" id="btn-cloud-signin" class="btn-primary" style="flex:1;min-height:36px;font-size:12px;">تسجيل الدخول</button>
+            <button type="button" id="btn-cloud-signup" class="btn-gold" style="flex:1;min-height:36px;font-size:12px;">حساب جديد</button>
+          </div>
+          <button type="button" id="btn-cloud-reset" style="margin-top:6px;background:none;border:none;color:var(--ink-muted);font-family:inherit;font-size:11.5px;cursor:pointer;padding:2px 0;text-decoration:underline;">نسيت كلمة المرور؟</button>
+        </div>
+      `);
       host.innerHTML = `
+        ${cloudCardHtml}
+
         <div class="card">
           <div class="card-title">${Icons.flame(16)} استمرارية آخر ٧ أيام</div>
           <div style="display:grid;grid-template-columns:repeat(7,1fr);gap:5px;text-align:center;">
@@ -6339,12 +6785,101 @@ body, .topbar, .side-panel, .journey-stage {
         testNotifBtn.addEventListener('click', async () => {
           await Notif.requestPermission();
           const res = await Notif.sendTestNotification(state);
-          if (res.delivered) {
+          if (res.delivered && res.native) {
+            showToast('سيظهر إشعار أندرويد فوق الشاشة خلال 4 ثوانٍ — جرّب تصغير التطبيق أو قفل الشاشة الآن! ✦');
+          } else if (res.delivered) {
             showToast(`أُرسل إشعار تجريبي: «${res.item.title}»`);
+          } else if (res.reason === 'denied') {
+            showToast('يرجى السماح بالإشعارات لتطبيق «رفيق التثبيت» من إعدادات الهاتف');
           } else {
             showToast(`معاينة الإشعار: ${res.item.title} — ${res.item.body}`);
           }
         });
+      }
+
+      if (CloudSync) {
+        const handleAuth = async (mode) => {
+          const em = ($('cloud-email-input') && $('cloud-email-input').value || '').trim();
+          const pw = ($('cloud-pass-input') && $('cloud-pass-input').value) || '';
+          try {
+            showToast(mode === 'signup' ? 'جاري إنشاء الحساب السحابي...' : 'جاري تسجيل الدخول...');
+            if (mode === 'signup') await CloudSync.signUp(em, pw);
+            else await CloudSync.signIn(em, pw);
+            const syncRes = await CloudSync.smartSync(state);
+            if (syncRes.action === 'pulled' && syncRes.state) {
+              state = Engine.migrateState ? Engine.migrateState(syncRes.state) : syncRes.state;
+              await saveState({ skipCloud: true });
+              $('onboarding-modal').classList.remove('open');
+              showToast('أهلاً بك! تمت استعادة تقدمك المحفوظ من السحابة ✦');
+            } else {
+              showToast('تم ربط حسابك وحفظ تقدمك في السحابة بنجاح ✦');
+            }
+            refreshAll();
+          } catch (err) {
+            showToast((err && err.message) || 'تعذّر إتمام العملية');
+          }
+        };
+        const btnSignIn = $('btn-cloud-signin');
+        const btnSignUp = $('btn-cloud-signup');
+        const btnReset = $('btn-cloud-reset');
+        const btnSyncNow = $('btn-cloud-sync-now');
+        const btnRestore = $('btn-cloud-restore');
+        const btnLogout = $('btn-cloud-logout');
+        if (btnSignIn) btnSignIn.addEventListener('click', () => handleAuth('signin'));
+        if (btnSignUp) btnSignUp.addEventListener('click', () => handleAuth('signup'));
+        if (btnReset) {
+          btnReset.addEventListener('click', async () => {
+            const em = ($('cloud-email-input') && $('cloud-email-input').value || '').trim();
+            if (!em || !em.includes('@')) {
+              showToast('اكتب بريدك الإلكتروني أولاً في الخانة بالأعلى ثم اضغط نسيت كلمة المرور');
+              return;
+            }
+            try {
+              await CloudSync.sendPasswordReset(em);
+              showToast('تم إرسال رابط إعادة تعيين كلمة المرور إلى بريدك الإلكتروني ✦');
+            } catch (err) {
+              showToast((err && err.message) || 'تعذّر إرسال رابط الاستعادة');
+            }
+          });
+        }
+        if (btnSyncNow) {
+          btnSyncNow.addEventListener('click', async () => {
+            try {
+              showToast('جاري المزامنة مع السحابة...');
+              await CloudSync.pushState(state);
+              refreshAll();
+              showToast('تم حفظ أحدث تقدمك في السحابة بنجاح ✦');
+            } catch (err) {
+              showToast((err && err.message) || 'تعذّرت المزامنة حالياً');
+            }
+          });
+        }
+        if (btnRestore) {
+          btnRestore.addEventListener('click', async () => {
+            try {
+              showToast('جاري فحص النسخة السحابية...');
+              const remote = await CloudSync.pullState();
+              if (!remote || !remote.state) {
+                showToast('لا توجد نسخة سحابية محفوظة بعد لهذا الحساب');
+                return;
+              }
+              state = Engine.migrateState ? Engine.migrateState(remote.state) : remote.state;
+              await saveState({ skipCloud: true });
+              $('onboarding-modal').classList.remove('open');
+              refreshAll();
+              showToast('تمت استعادة تقدمك من السحابة بنجاح ✦');
+            } catch (err) {
+              showToast((err && err.message) || 'تعذّرت الاستعادة حالياً');
+            }
+          });
+        }
+        if (btnLogout) {
+          btnLogout.addEventListener('click', () => {
+            CloudSync.signOut();
+            refreshAll();
+            showToast('تم تسجيل الخروج — بياناتك ما زالت محفوظة على هذا الجهاز');
+          });
+        }
       }
       host.querySelectorAll('[data-notif-wake]').forEach((b) => b.addEventListener('click', async () => {
         if (!state.profile.notifications) state.profile.notifications = { enabled: false, wakeHour: 8, quietStartHour: 22 };
@@ -7460,6 +7995,18 @@ body, .topbar, .side-panel, .journey-stage {
     });
 
     if (!state.onboardingDone) launchOnboarding();
+
+    if (CloudSync && CloudSync.getUser() && CloudSync.isOnline()) {
+      CloudSync.smartSync(state).then(async (res) => {
+        if (res && res.action === 'pulled' && res.state) {
+          state = Engine.migrateState ? Engine.migrateState(res.state) : res.state;
+          await saveState({ skipCloud: true });
+          $('onboarding-modal').classList.remove('open');
+          refreshAll();
+          showToast('تمت مزامنة أحدث تقدم لك من السحابة ✦');
+        }
+      }).catch(() => {});
+    }
   }
 
   window.addEventListener('DOMContentLoaded', init);
@@ -7468,7 +8015,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=18.1').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=18.4').catch(function () {});
     }
   </script>
 </body>
