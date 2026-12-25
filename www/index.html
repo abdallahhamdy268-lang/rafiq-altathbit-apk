@@ -4440,6 +4440,21 @@ body, .topbar, .side-panel, .journey-stage {
     return true;
   }
 
+  async function deleteAccount() {
+    const s = await ensureFreshToken();
+    try {
+      await fetch(`${FIRESTORE_BASE}/${encodeURIComponent(s.uid)}`, {
+        method: 'DELETE',
+        headers: { Authorization: `Bearer ${s.idToken}` }
+      });
+    } catch (_) {}
+    await postJson(`${AUTH_BASE}:delete?key=${FIREBASE_CONFIG.apiKey}`, {
+      idToken: s.idToken
+    });
+    signOut();
+    return true;
+  }
+
   function signOut() {
     clearTimeout(autoSyncTimer);
     latestPendingState = null;
@@ -4525,7 +4540,7 @@ body, .topbar, .side-panel, .journey-stage {
             payload: { stringValue: payloadStr },
             updatedAt: { stringValue: nowIso },
             email: { stringValue: s.email || '' },
-            appVersion: { stringValue: '18.4' }
+            appVersion: { stringValue: '18.5' }
           }
         })
       });
@@ -4610,6 +4625,7 @@ body, .topbar, .side-panel, .journey-stage {
     signUp,
     signIn,
     signOut,
+    deleteAccount,
     sendPasswordReset,
     pullState,
     pushState,
@@ -6722,6 +6738,15 @@ body, .topbar, .side-panel, .journey-stage {
           <button type="button" id="tool-export" class="btn-secondary">تصدير نسخة احتياطية JSON</button>
           <button type="button" id="tool-import" class="btn-secondary">استيراد نسخة احتياطية</button>
           <button type="button" id="tool-reboard" class="btn-secondary">إعادة إعداد الرحلة وأيام الشيخ</button>
+          <button type="button" id="tool-clear-local" class="btn-secondary" style="color:#f87171;border-color:rgba(248,113,113,0.35);">حذف كل البيانات المحلية</button>
+          ${cloudUser ? `<button type="button" id="tool-delete-account" class="btn-secondary" style="color:#f87171;border-color:rgba(248,113,113,0.45);">حذف الحساب السحابي نهائياً</button>` : ''}
+        </div>
+
+        <div class="card" id="tools-legal-card" style="display:flex;flex-direction:column;gap:7px;">
+          <div class="card-title" style="margin-bottom:2px;">${Icons.book(15)} قانوني ومعلومات التطبيق</div>
+          <button type="button" id="tool-privacy" class="btn-secondary" style="text-align:right;">سياسة الخصوصية</button>
+          <button type="button" id="tool-terms" class="btn-secondary" style="text-align:right;">شروط الاستخدام وبيانات الناشر</button>
+          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v18.5 • أوفلاين + سحابي</div>
         </div>
       `;
 
@@ -6880,6 +6905,46 @@ body, .topbar, .side-panel, .journey-stage {
             showToast('تم تسجيل الخروج — بياناتك ما زالت محفوظة على هذا الجهاز');
           });
         }
+        const btnDelAcc = $('tool-delete-account');
+        if (btnDelAcc) {
+          btnDelAcc.addEventListener('click', async () => {
+            if (!window.confirm('هل أنت متأكد من حذف حسابك السحابي ونسختك السحابية نهائياً؟ لا يمكن التراجع عن هذه الخطوة.')) return;
+            try {
+              showToast('جاري حذف الحساب السحابي...');
+              await CloudSync.deleteAccount();
+              refreshAll();
+              showToast('تم حذف الحساب السحابي نهائياً بنجاح');
+            } catch (err) {
+              showToast((err && err.message) || 'تعذّر حذف الحساب — سجّل الدخول مجدداً ثم حاول');
+            }
+          });
+        }
+      }
+      const btnClearLocal = $('tool-clear-local');
+      if (btnClearLocal) {
+        btnClearLocal.addEventListener('click', async () => {
+          if (!window.confirm('هل تريد حذف جميع بيانات الحفظ والعادات المحفوظة على هذا الجهاز والبدء من جديد؟')) return;
+          try {
+            localStorage.clear();
+            state = Engine.createInitialState();
+            await saveState({ skipCloud: true });
+            refreshAll();
+            launchOnboarding();
+            showToast('تم مسح البيانات المحلية وإعادة التهيئة');
+          } catch (_) {}
+        });
+      }
+      const btnPrivacy = $('tool-privacy');
+      if (btnPrivacy) {
+        btnPrivacy.addEventListener('click', () => {
+          window.alert('سياسة الخصوصية — رفيق التثبيت:\n\n• يعمل التطبيق أوفلاين بالكامل ويحفظ تقدمك محلياً على جهازك.\n• لا توجد إعلانات ولا تتبّع لنشاطك.\n• عند اختيارك تسجيل الدخول بالبريد الإلكتروني، يُستخدم بريدك فقط لحفظ ومزامنة تقدمك في قاعدة بيانات Firebase الخاصة بحسابك وحدك.\n• يمكنك حذف حسابك وبياناتك السحابية نهائياً في أي وقت من قسم الأدوات.');
+        });
+      }
+      const btnTerms = $('tool-terms');
+      if (btnTerms) {
+        btnTerms.addEventListener('click', () => {
+          window.alert('شروط الاستخدام وبيانات الناشر:\n\n• تطبيق «رفيق التثبيت» (الإصدار v18.5) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم والعادات اليومية.\n• إشراف وتطوير: أ/ عبدالله حمدي.\n• التطبيق مخصص للاستخدام الشخصي والتعليمي.');
+        });
       }
       host.querySelectorAll('[data-notif-wake]').forEach((b) => b.addEventListener('click', async () => {
         if (!state.profile.notifications) state.profile.notifications = { enabled: false, wakeHour: 8, quietStartHour: 22 };
