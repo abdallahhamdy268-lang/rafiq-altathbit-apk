@@ -1,0 +1,18 @@
+{
+  "name": "rafiq-altathbit",
+  "version": "18.3.0",
+  "description": "رفيق التثبيت — رحلة حفظ ومراجعة القرآن الكريم أوفلاين بإشعارات ذكية",
+  "private": true,
+  "scripts": {
+    "cap:sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/core": "^6.1.2",
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/local-notifications": "^6.1.1",
+    "@capacitor/status-bar": "^6.0.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}
