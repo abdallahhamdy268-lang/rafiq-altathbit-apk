@@ -1794,6 +1794,88 @@ body, .topbar, .side-panel, .journey-stage {
   }
 }
 
+
+/* === v19.1 Universal Undo Toast & Self-Labeled Mobile Habits Matrix === */
+#toast-bar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+#toast-bar.has-undo {
+  pointer-events: auto !important;
+}
+.toast-undo-btn {
+  border: 1px solid rgba(246, 213, 134, 0.65);
+  background: rgba(246, 213, 134, 0.16);
+  color: #f6d586;
+  border-radius: 999px;
+  padding: 4px 12px;
+  min-height: 30px;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.toast-undo-btn:active {
+  transform: scale(0.95);
+}
+.hab-cell-day {
+  display: none;
+  font-size: 9.5px;
+  font-weight: 700;
+  opacity: 0.8;
+  line-height: 1;
+}
+.hab-cell-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 14px;
+}
+@media (max-width: 839px) {
+  .hab-matrix-header .hab-days-cols {
+    display: none !important;
+  }
+  .hab-matrix-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    padding: 13px 0;
+  }
+  .hab-row-info {
+    flex: none;
+  }
+  .hab-row-title {
+    font-size: 14.5px;
+  }
+  .hab-mini-act {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 12px;
+    border-radius: 10px;
+  }
+  .hab-days-cols {
+    width: 100%;
+    grid-template-columns: repeat(7, 1fr) !important;
+    gap: 6px !important;
+  }
+  .hab-cell {
+    width: 100% !important;
+    height: 44px !important;
+    border-radius: 12px !important;
+    display: flex !important;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
+  .hab-cell-day {
+    display: block;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -3659,7 +3741,8 @@ body, .topbar, .side-panel, .journey-stage {
     const auto = [];
     if (isHifzJourney) {
       const hifzSched = (role === 'hifz_review' || role === 'sheikh') || (role === 'review_only' && !hasProgress);
-      const hifzDone = Boolean((dLog.newPages || 0) > 0 || (plan && Array.isArray(plan.tasks) && plan.tasks.some((t) => t.type === 'new' && t.completed)));
+      const hifzAutoDone = Boolean((dLog.newPages || 0) > 0 || (plan && Array.isArray(plan.tasks) && plan.tasks.some((t) => t.type === 'new' && t.completed)));
+      const hifzDone = typeof manualLog.auto_hifz === 'boolean' ? manualLog.auto_hifz : hifzAutoDone;
       auto.push({
         id: 'auto_hifz',
         title: 'ورد الحفظ الجديد',
@@ -3671,7 +3754,8 @@ body, .topbar, .side-panel, .journey-stage {
       });
     }
     const revSched = role !== 'rest' && (hasProgress || prof.journey === 'khatim' || prof.journey === 'returning');
-    const revDone = Boolean((dLog.reviews || 0) > 0 || (plan && Array.isArray(plan.tasks) && plan.tasks.some((t) => t.type !== 'new' && t.completed)));
+    const revAutoDone = Boolean((dLog.reviews || 0) > 0 || (plan && Array.isArray(plan.tasks) && plan.tasks.some((t) => t.type !== 'new' && t.completed)));
+    const revDone = typeof manualLog.auto_review === 'boolean' ? manualLog.auto_review : revAutoDone;
     auto.push({
       id: 'auto_review',
       title: 'ورد المراجعة والترميم',
@@ -3681,7 +3765,7 @@ body, .topbar, .side-panel, .journey-stage {
       done: revDone,
       roleHint: role === 'rest' ? 'يوم راحة' : (hasProgress ? 'حسب خطتك' : 'يبدأ بعد أول حفظ')
     });
-    const readDone = Boolean(readPages > 0 || manualLog.auto_reading);
+    const readDone = typeof manualLog.auto_reading === 'boolean' ? manualLog.auto_reading : Boolean(readPages > 0);
     auto.push({
       id: 'auto_reading',
       title: 'ورد القراءة اليومي',
@@ -3724,7 +3808,12 @@ body, .topbar, .side-panel, .journey-stage {
     const next = JSON.parse(JSON.stringify(state));
     const h = ensureHabits(next);
     if (!h.log[today]) h.log[today] = {};
-    const nowOn = !h.log[today][habitId];
+    let wasOn = Boolean(h.log[today][habitId]);
+    if (String(habitId).startsWith('auto_') && typeof h.log[today][habitId] !== 'boolean') {
+      const autoHit = getAutoPlanHabits(state, today).find((x) => x.id === habitId);
+      wasOn = Boolean(autoHit && autoHit.done);
+    }
+    const nowOn = !wasOn;
     h.log[today][habitId] = nowOn;
     if (nowOn) next.points = (next.points || 0) + 10;
     else next.points = Math.max(0, (next.points || 0) - 10);
@@ -6065,13 +6154,49 @@ body, .topbar, .side-panel, .journey-stage {
 
   function $(id) { return document.getElementById(id); }
 
-  function showToast(msg) {
+  let lastUndoSnapshot = null;
+  let mobileViewSetter = null;
+
+  function captureUndo(label) {
+    if (!state) return null;
+    const snap = { json: JSON.stringify(state), label: label || 'آخر إجراء' };
+    lastUndoSnapshot = snap;
+    return async () => {
+      try {
+        state = JSON.parse(snap.json);
+        lastUndoSnapshot = null;
+        await saveState();
+        refreshAll();
+        showToast('تم التراجع بنجاح ↶');
+      } catch (_) {}
+    };
+  }
+
+  function showToast(msg, onUndo) {
     const el = $('toast-bar');
     if (!el) return;
-    el.textContent = msg;
+    el.innerHTML = '';
+    const span = document.createElement('span');
+    span.textContent = msg;
+    el.appendChild(span);
+    if (typeof onUndo === 'function') {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'toast-undo-btn';
+      btn.textContent = 'تراجع ↶';
+      btn.addEventListener('click', () => {
+        el.classList.remove('show');
+        clearTimeout(showToast._t);
+        onUndo();
+      });
+      el.appendChild(btn);
+      el.classList.add('has-undo');
+    } else {
+      el.classList.remove('has-undo');
+    }
     el.classList.add('show');
     clearTimeout(showToast._t);
-    showToast._t = setTimeout(() => el.classList.remove('show'), 3400);
+    showToast._t = setTimeout(() => el.classList.remove('show'), typeof onUndo === 'function' ? 6000 : 3400);
   }
 
   function closeModals() {
@@ -6180,7 +6305,7 @@ body, .topbar, .side-panel, .journey-stage {
     }
     const mtWrap = $('mobile-today-switch');
     if (mtWrap) {
-      const curMt = activeTab === 'city' ? 'city' : (appJourneyMode === 'read' ? 'read' : 'hifz');
+      const curMt = activeTab === 'city' ? 'city' : (appJourneyMode === 'reading' ? 'read' : 'hifz');
       mtWrap.querySelectorAll('.mt-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-mt') === curMt));
     }
 
@@ -6339,24 +6464,20 @@ body, .topbar, .side-panel, .journey-stage {
         <div class="hab-row-info">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
             <strong class="hab-row-title">${a.title}</strong>
-            <span class="hab-tag-auto">تلقائي من خطتك</span>
+            <span class="hab-tag-auto">من خطتك</span>
+            <button type="button" class="hab-mini-act" data-auto-go="${a.targetMode}" title="الانتقال إلى صفحة الورد">افتح الورد</button>
           </div>
-          <div class="sheet-sub" style="font-size:11px;">${a.scheduled ? (a.done ? 'أُنجز اليوم تلقائياً ✓' : 'يُعلَّم تلقائياً عند إتمام وردك') : `${a.roleHint} — بلا أي تقصير`}</div>
+          <div class="sheet-sub" style="font-size:11.5px;">${a.scheduled ? (a.done ? 'أُنجز اليوم ✓ (اضغط المربع للتراجع)' : 'اضغط المربع لتعليمه صح أو افتح الورد') : `${a.roleHint} — بلا أي تقصير`}</div>
         </div>
         <div class="hab-days-cols">
           ${strip.map((d) => {
             const match = (autoMapByDay[d.date] || []).find((x) => x.id === a.id) || { scheduled: false, done: false };
             const isT = d.date === today;
+            const dLbl = `<span class="hab-cell-day">${d.label}</span>`;
             if (!match.scheduled) {
-              return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدول في هذا اليوم — بلا تقصير">—</div>`;
+              return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدول — بلا تقصير">${dLbl}<span class="hab-cell-mark">—</span></div>`;
             }
-            if (match.done) {
-              return `<div class="hab-cell is-done ${isT ? 'is-today' : ''}" title="تم الإنجاز ✓">${Icons.check(13)}</div>`;
-            }
-            if (isT) {
-              return `<button type="button" class="hab-cell is-auto-go is-today" data-auto-go="${a.targetMode}" title="اضغط للانتقال لإتمام الورد">←</button>`;
-            }
-            return `<div class="hab-cell is-past" title="يوم سابق">·</div>`;
+            return `<button type="button" class="hab-cell ${match.done ? 'is-done' : ''} ${isT ? 'is-today' : ''}" data-hid="${a.id}" data-hdate="${d.date}" title="${a.title} (${d.label}) — اضغط للتعليم أو التراجع">${dLbl}<span class="hab-cell-mark">${match.done ? Icons.check(13) : ''}</span></button>`;
           }).join('')}
         </div>
       </div>
@@ -6380,10 +6501,11 @@ body, .topbar, .side-panel, .journey-stage {
               const sched = Engine.isHabitScheduledOn(it, d.date);
               const done = Boolean(state.habits && state.habits.log && state.habits.log[d.date] && state.habits.log[d.date][it.id]);
               const isT = d.date === today;
+              const dLbl = `<span class="hab-cell-day">${d.label}</span>`;
               if (!sched) {
-                return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدولة في هذا اليوم">—</div>`;
+                return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدولة في هذا اليوم">${dLbl}<span class="hab-cell-mark">—</span></div>`;
               }
-              return `<button type="button" class="hab-cell ${done ? 'is-done' : ''} ${isT ? 'is-today' : ''}" data-hid="${it.id}" data-hdate="${d.date}" title="${it.title} (${d.label})">${done ? Icons.check(13) : ''}</button>`;
+              return `<button type="button" class="hab-cell ${done ? 'is-done' : ''} ${isT ? 'is-today' : ''}" data-hid="${it.id}" data-hdate="${d.date}" title="${it.title} (${d.label}) — اضغط للتعليم أو التراجع">${dLbl}<span class="hab-cell-mark">${done ? Icons.check(13) : ''}</span></button>`;
             }).join('')}
           </div>
           ${isEditing ? `
@@ -6469,29 +6591,41 @@ body, .topbar, .side-panel, .journey-stage {
 
     // Bind events
     if ($('btn-habits-back-hifz')) {
-      $('btn-habits-back-hifz').addEventListener('click', () => { appJourneyMode = 'hifz'; activeTab = 'mission'; refreshAll(); });
+      $('btn-habits-back-hifz').addEventListener('click', () => {
+        appJourneyMode = 'hifz';
+        activeTab = 'mission';
+        if (mobileViewSetter) mobileViewSetter('today');
+        else refreshAll();
+      });
     }
     host.querySelectorAll('[data-auto-go]').forEach((b) => {
       b.addEventListener('click', () => {
         appJourneyMode = b.getAttribute('data-auto-go') === 'reading' ? 'reading' : 'hifz';
         activeTab = 'mission';
-        refreshAll();
+        if (mobileViewSetter) mobileViewSetter('today');
+        else refreshAll();
       });
     });
     host.querySelectorAll('[data-hid]').forEach((b) => {
       b.addEventListener('click', async () => {
+        const undo = captureUndo('تبديل العادة');
         state = Engine.toggleHabit(state, b.getAttribute('data-hid'), b.getAttribute('data-hdate'));
         await saveState();
         refreshAll();
+        const hid = b.getAttribute('data-hid');
+        const hdate = b.getAttribute('data-hdate');
+        const isNowOn = Boolean(state.habits && state.habits.log && state.habits.log[hdate] && state.habits.log[hdate][hid]);
+        showToast(isNowOn ? 'تم تسجيل الإنجاز ✓' : 'تم التراجع عن العلامة', undo);
       });
     });
     host.querySelectorAll('[data-del-habit]').forEach((b) => {
       b.addEventListener('click', async () => {
+        const undo = captureUndo('حذف العادة');
         state = Engine.removeCustomHabit(state, b.getAttribute('data-del-habit'));
         if (editingHabitDaysId === b.getAttribute('data-del-habit')) editingHabitDaysId = null;
         await saveState();
         refreshAll();
-        showToast('تم حذف العادة');
+        showToast('تم حذف العادة', undo);
       });
     });
     host.querySelectorAll('[data-edit-hdays]').forEach((b) => {
@@ -6528,13 +6662,16 @@ body, .topbar, .side-panel, .journey-stage {
     });
     host.querySelectorAll('[data-new-hpreset]').forEach((b) => {
       b.addEventListener('click', () => {
+        const savedTxt = $('new-habit-input') ? $('new-habit-input').value : '';
         const p = b.getAttribute('data-new-hpreset');
         habitNewDays = p === 'mon_thu' ? [1, 4] : (p === 'fri' ? [5] : null);
         renderHabitsStage(today);
+        if ($('new-habit-input') && savedTxt) $('new-habit-input').value = savedTxt;
       });
     });
     host.querySelectorAll('[data-new-hday]').forEach((b) => {
       b.addEventListener('click', () => {
+        const savedTxt = $('new-habit-input') ? $('new-habit-input').value : '';
         const dNum = Number(b.getAttribute('data-new-hday'));
         let cur = Array.isArray(habitNewDays) && habitNewDays.length ? habitNewDays.slice() : [0, 1, 2, 3, 4, 5, 6];
         if (cur.includes(dNum)) {
@@ -6544,6 +6681,7 @@ body, .topbar, .side-panel, .journey-stage {
         }
         habitNewDays = cur.length >= 7 ? null : cur.sort((a, b2) => a - b2);
         renderHabitsStage(today);
+        if ($('new-habit-input') && savedTxt) $('new-habit-input').value = savedTxt;
       });
     });
     host.querySelectorAll('[data-suggest-habit]').forEach((b) => {
@@ -6614,7 +6752,7 @@ body, .topbar, .side-panel, .journey-stage {
           <div class="card ${todayPages >= targetNow ? 'task-card is-done' : ''}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
               <div class="card-title" style="margin:0;">${Icons.sprout(16)} ورد قراءة اليوم (مرن للفتور والهمة)</div>
-              ${todayPages >= targetNow ? `<span class="done-badge">${Icons.check(11)} أتممت الهدف</span>` : ''}
+              ${todayPages >= targetNow ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="done-badge">${Icons.check(11)} أتممت الهدف</span>${lastUndoSnapshot ? `<button type="button" class="hab-mini-act" data-inline-undo="1">تراجع ↶</button>` : ''}</span>` : ''}
             </div>
             <div class="sheet-sub" style="margin-bottom:10px;">
               الهدف اليومي: <strong>${targetNow} وجه</strong> • قرأت اليوم: <strong>${todayPages} وجه</strong>
@@ -6715,7 +6853,7 @@ body, .topbar, .side-panel, .journey-stage {
           <div class="card task-card ${newTask.completed ? 'is-done' : ''}">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:4px;">
               <div class="card-title" style="margin:0;">${Icons.sprout(16)} ${newTask.zoneLabel || 'ورد الحفظ الجديد'}</div>
-              ${newTask.completed ? `<span class="done-badge">${Icons.check(12)} أُنجز اليوم</span>` : ''}
+              ${newTask.completed ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="done-badge">${Icons.check(12)} أُنجز اليوم</span>${lastUndoSnapshot ? `<button type="button" class="hab-mini-act" data-inline-undo="1">تراجع ↶</button>` : ''}</span>` : ''}
             </div>
             <strong style="font-size:14.5px;">سورة ${newTask.surahName}</strong>
             <div class="sheet-sub" style="margin:3px 0 10px;">${newTask.detail || ''} • الجزء ${newTask.juz}</div>
@@ -7097,7 +7235,7 @@ body, .topbar, .side-panel, .journey-stage {
           <div class="card-title" style="margin-bottom:2px;">${Icons.book(15)} قانوني ومعلومات التطبيق</div>
           <button type="button" id="tool-privacy" class="btn-secondary" style="text-align:right;">سياسة الخصوصية</button>
           <button type="button" id="tool-terms" class="btn-secondary" style="text-align:right;">شروط الاستخدام وبيانات الناشر</button>
-          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v19.0 • أوفلاين + سحابي</div>
+          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v19.1 • أوفلاين + سحابي</div>
         </div>
       `;
 
@@ -7294,7 +7432,7 @@ body, .topbar, .side-panel, .journey-stage {
       const btnTerms = $('tool-terms');
       if (btnTerms) {
         btnTerms.addEventListener('click', () => {
-          window.alert('شروط الاستخدام وبيانات الناشر:\n\n• تطبيق «رفيق التثبيت» (الإصدار v19.0) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم والعادات اليومية.\n• إشراف وتطوير: أ/ عبدالله حمدي.\n• التطبيق مخصص للاستخدام الشخصي والتعليمي.');
+          window.alert('شروط الاستخدام وبيانات الناشر:\n\n• تطبيق «رفيق التثبيت» (الإصدار v19.1) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم والعادات اليومية.\n• إشراف وتطوير: أ/ عبدالله حمدي.\n• التطبيق مخصص للاستخدام الشخصي والتعليمي.');
         });
       }
       host.querySelectorAll('[data-notif-wake]').forEach((b) => b.addEventListener('click', async () => {
@@ -7464,7 +7602,8 @@ body, .topbar, .side-panel, .journey-stage {
         drawSession();
       } else {
         const prevPct = rec ? Math.round(Engine.computeRetrievability(rec, today, state.pause) * 100) : 0;
-        const res = Engine.logReview(state, {
+        const undoGoal = captureUndo('تسجيل الورد');
+      const res = Engine.logReview(state, {
           surahId: s.id,
           mistakes,
           minutes: mins,
@@ -7836,9 +7975,11 @@ body, .topbar, .side-panel, .journey-stage {
       else if (unit === 'hizb') payload.hizbFraction = Number(draftHizb) || 0.25;
       else payload.ayahsCount = Math.max(1, Number(draftAyahs) || 10);
 
+      const undoRead = captureUndo('تسجيل ورد القراءة');
       const res = Engine.logReadingSession(state, payload, today);
       state = res.state;
       await saveState();
+      showToast('تم تسجيل ورد القراءة ✓', undoRead);
       refreshAll();
       summary = {
         title: res.khatmahCompleted ? `مبارك! أتممت الختمة رقم ${res.khatmatCount} ✦` : `تقبّل الله تلاوتك ✓ (+${res.addedPages} وجه)`,
@@ -8328,6 +8469,7 @@ body, .topbar, .side-panel, .journey-stage {
       }
       refreshAll();
     }
+    mobileViewSetter = setMobileView;
     document.body.setAttribute('data-mobile-view', 'today');
     document.querySelectorAll('#mobile-bottom-nav .mnav-btn').forEach((btn) => {
       btn.addEventListener('click', () => setMobileView(btn.getAttribute('data-mnav')));
@@ -8335,7 +8477,7 @@ body, .topbar, .side-panel, .journey-stage {
     document.querySelectorAll('#mobile-today-switch .mt-btn').forEach((btn) => {
       btn.addEventListener('click', () => {
         const mt = btn.getAttribute('data-mt');
-        if (mt === 'read') { appJourneyMode = 'read'; activeTab = 'mission'; }
+        if (mt === 'read') { appJourneyMode = 'reading'; activeTab = 'mission'; }
         else if (mt === 'city') { if (appJourneyMode === 'habits') appJourneyMode = 'hifz'; activeTab = 'city'; }
         else { appJourneyMode = 'hifz'; activeTab = 'mission'; }
         refreshAll();
@@ -8465,6 +8607,18 @@ body, .topbar, .side-panel, .journey-stage {
       }).catch(() => {});
     }
   }
+
+  document.addEventListener('click', async (ev) => {
+    const uBtn = ev.target && ev.target.closest ? ev.target.closest('[data-inline-undo]') : null;
+    if (!uBtn || !lastUndoSnapshot) return;
+    try {
+      state = JSON.parse(lastUndoSnapshot.json);
+      lastUndoSnapshot = null;
+      await saveState();
+      refreshAll();
+      showToast('تم التراجع عن آخر هدف بنجاح ↶');
+    } catch (_) {}
+  });
 
   window.addEventListener('DOMContentLoaded', init);
 })(typeof window !== 'undefined' ? window : globalThis);
