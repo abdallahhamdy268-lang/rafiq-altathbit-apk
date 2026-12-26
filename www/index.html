@@ -2644,6 +2644,171 @@ body, .topbar, .side-panel, .journey-stage {
   }
 }
 
+
+/* === v19.6 Interactive Legend Stats Chips & Upgraded Reading Detail (All Screens: Phone, Tablet & Desktop) === */
+.leg-btn {
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.14s ease, filter 0.16s ease, box-shadow 0.16s ease;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.leg-btn:hover {
+  filter: brightness(1.12);
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+.leg-btn:active {
+  transform: scale(0.95);
+}
+@media (max-width: 839px) {
+  .leg-btn {
+    min-height: 32px;
+    padding: 4px 10px;
+    font-size: 11.5px;
+  }
+}
+
+.read-7day-strip {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 5px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.r7-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 5px 2px;
+  border-radius: 10px;
+  background: var(--surface-subtle);
+  border: 1px solid transparent;
+}
+.r7-col.is-today {
+  border-color: var(--emerald-bright);
+}
+.r7-col.has-read {
+  background: color-mix(in srgb, var(--emerald-soft) 65%, var(--surface-subtle));
+}
+.r7-dow {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--ink-muted);
+}
+.r7-val {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.r7-col.has-read .r7-val {
+  color: var(--emerald-bright);
+}
+
+.read-sub-progress {
+  margin-top: 8px;
+}
+.read-sub-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  color: var(--ink-muted);
+  margin-bottom: 3px;
+}
+.read-undo-bar {
+  margin-top: 8px;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.leg-stats-card {
+  width: min(500px, calc(100vw - 24px));
+  max-height: 84dvh;
+  display: flex;
+  flex-direction: column;
+}
+.leg-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+.leg-stat-box {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 8px 6px;
+  text-align: center;
+}
+.leg-stat-box strong {
+  display: block;
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.leg-stat-box span {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.leg-juz-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 48dvh;
+  padding-left: 2px;
+}
+.leg-juz-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 13px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  flex-wrap: wrap;
+}
+.leg-juz-info {
+  flex: 1 1 160px;
+  min-width: 0;
+}
+.leg-juz-info strong {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink);
+}
+.leg-juz-info span {
+  font-size: 11.5px;
+  color: var(--ink-muted);
+}
+.leg-juz-acts {
+  display: inline-flex;
+  gap: 6px;
+  flex-shrink: 0;
+}
+.leg-act-btn {
+  min-height: 36px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.leg-act-btn.is-primary {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-bright);
+  color: var(--emerald-bright);
+}
+
 </style>
 </head>
 <body>
@@ -2715,11 +2880,11 @@ body, .topbar, .side-panel, .journey-stage {
             <button type="button" id="btn-view-island" class="view-btn">الجزء عن قرب</button>
           </div>
         </div>
-        <div class="legend-pills">
-          <span id="legend-mastered" class="leg-chip leg-mastered">متقن</span>
-          <span id="legend-building" class="leg-chip leg-building">قيد الحفظ</span>
-          <span id="legend-restore" class="leg-chip leg-restore">يحتاج مراجعة</span>
-          <span id="legend-virgin" class="leg-chip leg-virgin">لم يبدأ</span>
+        <div class="legend-pills" role="group" aria-label="إحصائيات وتفاصيل حالات الأجزاء">
+          <button type="button" id="legend-mastered" class="leg-chip leg-btn leg-mastered" data-leg-state="mastered">متقن</button>
+          <button type="button" id="legend-building" class="leg-chip leg-btn leg-building" data-leg-state="building">قيد الحفظ</button>
+          <button type="button" id="legend-restore" class="leg-chip leg-btn leg-restore" data-leg-state="restore">يحتاج مراجعة</button>
+          <button type="button" id="legend-virgin" class="leg-chip leg-btn leg-virgin" data-leg-state="virgin">لم يبدأ</button>
         </div>
       </div>
 
@@ -4872,6 +5037,71 @@ body, .topbar, .side-panel, .journey-stage {
     return { orderedCities, currentJuz: curJuzObj ? curJuzObj.juz : 1, currentPage: Math.round(curPage * 10) / 10 };
   }
 
+  function undoTodayReading(state, todayKey) {
+    const today = todayKey || getLocalDateKey();
+    const next = JSON.parse(JSON.stringify(state));
+    const r = ensureReading(next);
+    const entry = r.log && r.log[today];
+    const undonePages = (entry && Number(entry.pages)) || 0;
+    if (undonePages <= 0) return { state, undonePages: 0 };
+
+    let prevPage = (Number(r.currentPage) || 1) - undonePages;
+    while (prevPage < 1) {
+      if ((r.khatmatCount || 0) > 0) {
+        r.khatmatCount -= 1;
+        prevPage += 604;
+      } else {
+        prevPage = 1;
+        break;
+      }
+    }
+    r.currentPage = Math.max(1, Math.min(604, Math.round(prevPage * 10) / 10));
+    delete r.log[today];
+    if (next.habits && next.habits.log && next.habits.log[today]) {
+      delete next.habits.log[today].auto_reading;
+    }
+    next.points = Math.max(0, (next.points || 0) - Math.max(5, Math.round(undonePages * 3)));
+    next.updatedAt = new Date().toISOString();
+    return { state: next, undonePages: Math.round(undonePages * 10) / 10 };
+  }
+
+  function setReadingAtJuz(state, juzNum) {
+    const j = Math.max(1, Math.min(30, Math.round(Number(juzNum) || 1)));
+    const next = JSON.parse(JSON.stringify(state));
+    const r = ensureReading(next);
+    const jObj = QuranData.JUZ_CITIES.find((c) => c.juz === j) || QuranData.JUZ_CITIES[0];
+    r.configured = true;
+    r.currentPage = jObj ? jObj.startPage : 1;
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  function getReadingSurahAtPage(pageNum) {
+    const p = Math.max(1, Math.min(604, Math.floor(Number(pageNum) || 1)));
+    const exact = QuranData.SURAHS.find((s) => p >= s.startPage && p <= s.endPage);
+    if (exact) return exact;
+    let best = QuranData.SURAHS[0];
+    for (let i = 0; i < QuranData.SURAHS.length; i += 1) {
+      if (QuranData.SURAHS[i].startPage <= p) best = QuranData.SURAHS[i];
+    }
+    return best;
+  }
+
+  function getReadingLast7Days(state, todayKey) {
+    const today = todayKey || getLocalDateKey();
+    const r = (state && state.reading) || { log: {} };
+    const log = r.log || {};
+    const shortDow = { 6: 'س', 0: 'ح', 1: 'ن', 2: 'ث', 3: 'ر', 4: 'خ', 5: 'ج' };
+    const out = [];
+    for (let i = 6; i >= 0; i -= 1) {
+      const dKey = addDays(today, -i);
+      const dow = getDayOfWeek(dKey);
+      const pages = Math.round(((log[dKey] && Number(log[dKey].pages)) || 0) * 10) / 10;
+      out.push({ date: dKey, dow, shortLabel: shortDow[dow] || '', pages, isToday: dKey === today });
+    }
+    return out;
+  }
+
   function getReadingWeeklySummary(state, todayKey) {
     const today = todayKey || getLocalDateKey();
     const r = (state && state.reading) || { log: {}, khatmatCount: 0 };
@@ -5051,6 +5281,10 @@ body, .topbar, .side-panel, .journey-stage {
     logReadingSession,
     computeReadingCities,
     getReadingWeeklySummary,
+    undoTodayReading,
+    setReadingAtJuz,
+    getReadingSurahAtPage,
+    getReadingLast7Days,
     getActiveSeason,
     buildDefaultWeeklySchedule,
     updateWeeklySchedule,
@@ -7356,6 +7590,189 @@ body, .topbar, .side-panel, .journey-stage {
     draw();
   }
 
+  function openReadingJuzModal(juzNum) {
+    const modal = $('app-dialog-modal');
+    if (!modal) { openReadingSession(juzNum); return; }
+    const rData = Engine.computeReadingCities(state);
+    const city = rData.orderedCities.find((c) => c.juz === Number(juzNum)) || rData.orderedCities[0];
+    const surahs = QuranData.SURAHS.filter((s) => s.juzStart <= city.juz && s.juzEnd >= city.juz);
+    const surahNames = surahs.slice(0, 6).map((s) => s.name).join('، ') + (surahs.length > 6 ? ` (+${surahs.length - 6})` : '');
+    const statusLabel = city.state === 'mastered'
+      ? 'تمت قراءته بالكامل ✓'
+      : (city.state === 'building' ? `تقرأ فيه الآن (${city.coveragePercent}%)` : 'لم يُقرأ بعد في هذه الختمة');
+
+    modal.innerHTML = `
+      <div class="app-dialog-card">
+        <div class="help-guide-hdr" style="margin-bottom:10px;padding-bottom:10px;">
+          <div>
+            <h3 class="app-dialog-title" style="margin:0;">الجزء ${city.juz} — ${city.title || city.cityName}</h3>
+            <div class="sheet-sub" style="margin-top:2px;">صفحة ${city.startPage} إلى ${city.endPage} (${city.totalPages} وجهاً) • ${statusLabel}</div>
+          </div>
+          <button type="button" id="rjuz-close" class="icon-btn" aria-label="إغلاق">${Icons.close(15)}</button>
+        </div>
+        <div class="sheet-sub" style="margin-bottom:10px;"><strong>السور في هذا الجزء:</strong> ${surahNames}</div>
+        <div class="progress-track" style="margin-bottom:14px;"><div class="progress-fill" style="width:${city.coveragePercent}%"></div></div>
+        <div class="app-dialog-actions">
+          <button type="button" id="rjuz-mark-here" class="btn-secondary">وصلت هنا (تمت قراءة ما قبله ✓)</button>
+          <button type="button" id="rjuz-start" class="btn-primary">ابدأ القراءة الآن ✦</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    const closeSelf = () => modal.classList.remove('open');
+    modal.onclick = (e) => { if (e.target === modal) closeSelf(); };
+    $('rjuz-close').addEventListener('click', closeSelf);
+    $('rjuz-start').addEventListener('click', () => {
+      closeSelf();
+      openReadingSession(city.juz);
+    });
+    $('rjuz-mark-here').addEventListener('click', async () => {
+      const undo = captureUndo(`تحديد موضع القراءة عند الجزء ${city.juz}`);
+      state = Engine.setReadingAtJuz(state, city.juz);
+      await saveState();
+      closeSelf();
+      refreshAll();
+      showToast(`تم ضبط موضعك عند بداية الجزء ${city.juz} (صفحة ${city.startPage}) ✓`, undo);
+    });
+  }
+
+  function openLegendStatsModal(stateKey) {
+    const modal = $('app-dialog-modal');
+    if (!modal) return;
+    const isReading = appJourneyMode === 'reading';
+    const today = Engine.getLocalDateKey();
+
+    if (isReading) {
+      const rData = Engine.computeReadingCities(state);
+      const rSum = Engine.getReadingWeeklySummary(state, today);
+      const all = rData.orderedCities || [];
+      const filtered = all.filter((c) => c.state === stateKey);
+      const titles = {
+        mastered: 'الأجزاء المقروءة في الختمة الحالية',
+        building: 'الجزء الذي تقرأ فيه الآن',
+        virgin: 'الأجزاء المتبقية في الختمة الحالية'
+      };
+      const doneCount = all.filter((c) => c.state === 'mastered').length;
+      const pctTotal = Math.min(100, Math.round(((rData.currentPage - 1) / 604) * 100));
+
+      modal.innerHTML = `
+        <div class="app-dialog-card leg-stats-card">
+          <div class="help-guide-hdr" style="margin-bottom:10px;padding-bottom:10px;">
+            <div>
+              <h3 class="app-dialog-title" style="margin:0;">${titles[stateKey] || 'إحصائيات القراءة'} (${filtered.length})</h3>
+              <div class="sheet-sub" style="margin-top:2px;">الختمة رقم ${rSum.khatmatCount + 1} • صفحة ${rData.currentPage} من ٦٠٤</div>
+            </div>
+            <button type="button" id="lstat-close" class="icon-btn" aria-label="إغلاق">${Icons.close(15)}</button>
+          </div>
+          <div class="leg-stats-summary">
+            <div class="leg-stat-box"><strong>${doneCount}/٣٠</strong><span>جزء مقروء</span></div>
+            <div class="leg-stat-box"><strong>${pctTotal}%</strong><span>نسبة الختمة</span></div>
+            <div class="leg-stat-box"><strong>${rSum.weekPages}</strong><span>وجه بالأسبوع</span></div>
+          </div>
+          <div class="leg-juz-list">
+            ${filtered.length ? filtered.map((c) => `
+              <div class="leg-juz-row">
+                <div class="leg-juz-info">
+                  <strong>الجزء ${c.juz} — ${c.title || c.cityName}</strong>
+                  <span>صفحة ${c.startPage}–${c.endPage} • ${c.coveragePercent}%</span>
+                </div>
+                <div class="leg-juz-acts">
+                  <button type="button" class="leg-act-btn is-primary" data-ls-setjuz="${c.juz}">وصلت هنا ✓</button>
+                  <button type="button" class="leg-act-btn" data-ls-readjuz="${c.juz}">اقرأ</button>
+                </div>
+              </div>
+            `).join('') : `<div class="sheet-sub" style="padding:14px 4px;text-align:center;">لا توجد أجزاء في هذه الحالة حالياً.</div>`}
+          </div>
+        </div>
+      `;
+      modal.classList.add('open');
+      const closeSelf = () => modal.classList.remove('open');
+      modal.onclick = (e) => { if (e.target === modal) closeSelf(); };
+      $('lstat-close').addEventListener('click', closeSelf);
+      modal.querySelectorAll('[data-ls-setjuz]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const j = Number(b.getAttribute('data-ls-setjuz')) || 1;
+          const undo = captureUndo(`تحديد موضع القراءة عند الجزء ${j}`);
+          state = Engine.setReadingAtJuz(state, j);
+          await saveState();
+          closeSelf();
+          refreshAll();
+          showToast(`تم ضبط موضعك عند بداية الجزء ${j} ✓`, undo);
+        });
+      });
+      modal.querySelectorAll('[data-ls-readjuz]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const j = Number(b.getAttribute('data-ls-readjuz')) || 1;
+          closeSelf();
+          openReadingSession(j);
+        });
+      });
+      return;
+    }
+
+    // Hifz mode breakdown
+    const allH = Engine.computeAllCityStates(state, today);
+    const matchFn = (s) => {
+      if (stateKey === 'mastered') return s === 'mastered';
+      if (stateKey === 'building') return ['seedling', 'oasis', 'village', 'building', 'near_mastered'].includes(s);
+      if (stateKey === 'restore') return ['ruined', 'fading'].includes(s);
+      return s === 'virgin';
+    };
+    const filteredH = allH.filter((c) => matchFn(c.state || c.status));
+    const titlesH = {
+      mastered: 'الأجزاء المتقنة',
+      building: 'الأجزاء قيد الحفظ والتعمير',
+      restore: 'الأجزاء التي تحتاج مراجعة وترميم',
+      virgin: 'الأجزاء التي لم تبدأ بعد'
+    };
+    const masteredH = allH.filter((c) => (c.state || c.status) === 'mastered').length;
+    const buildingH = allH.filter((c) => ['seedling', 'oasis', 'village', 'building', 'near_mastered'].includes(c.state || c.status)).length;
+    const restoreH = allH.filter((c) => ['ruined', 'fading'].includes(c.state || c.status)).length;
+
+    modal.innerHTML = `
+      <div class="app-dialog-card leg-stats-card">
+        <div class="help-guide-hdr" style="margin-bottom:10px;padding-bottom:10px;">
+          <div>
+            <h3 class="app-dialog-title" style="margin:0;">${titlesH[stateKey] || 'إحصائيات الحفظ'} (${filteredH.length})</h3>
+            <div class="sheet-sub" style="margin-top:2px;">اضغط على أي جزء لفتح تفاصيله وسوره</div>
+          </div>
+          <button type="button" id="lstat-close" class="icon-btn" aria-label="إغلاق">${Icons.close(15)}</button>
+        </div>
+        <div class="leg-stats-summary">
+          <div class="leg-stat-box"><strong>${masteredH}/٣٠</strong><span>متقن</span></div>
+          <div class="leg-stat-box"><strong>${buildingH}</strong><span>قيد الحفظ</span></div>
+          <div class="leg-stat-box"><strong>${restoreH}</strong><span>للمراجعة</span></div>
+        </div>
+        <div class="leg-juz-list">
+          ${filteredH.length ? filteredH.map((c) => `
+            <div class="leg-juz-row">
+              <div class="leg-juz-info">
+                <strong>الجزء ${c.juz} — ${c.title || c.cityName}</strong>
+                <span>التغطية ${c.coveragePercent || 0}% • الثبات ${c.masteryScore || 0}%</span>
+              </div>
+              <div class="leg-juz-acts">
+                <button type="button" class="leg-act-btn is-primary" data-ls-openjuz="${c.juz}">افتح الجزء</button>
+              </div>
+            </div>
+          `).join('') : `<div class="sheet-sub" style="padding:14px 4px;text-align:center;">لا توجد أجزاء في هذه الحالة حالياً.</div>`}
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    const closeSelf = () => modal.classList.remove('open');
+    modal.onclick = (e) => { if (e.target === modal) closeSelf(); };
+    $('lstat-close').addEventListener('click', closeSelf);
+    modal.querySelectorAll('[data-ls-openjuz]').forEach((b) => {
+      b.addEventListener('click', () => {
+        selectedJuz = Number(b.getAttribute('data-ls-openjuz')) || 1;
+        activeTab = 'city';
+        closeSelf();
+        if (mobileViewSetter && window.innerWidth < 840) mobileViewSetter('today');
+        else refreshAll();
+      });
+    });
+  }
+
   async function saveState(opts) {
     if (state) state.updatedAt = new Date().toISOString();
     try { await Storage.saveState(state); } catch (_) {}
@@ -7464,16 +7881,24 @@ body, .topbar, .side-panel, .journey-stage {
     const legV = $('legend-virgin');
     if (legM && legB && legR && legV) {
       if (appJourneyMode === 'reading') {
-        legM.textContent = 'جزء مقروء';
-        legB.textContent = 'تقرأ فيه الآن';
+        const rList = (rDataNow && rDataNow.orderedCities) || Engine.computeReadingCities(state).orderedCities;
+        const rDone = rList.filter((c) => c.state === 'mastered').length;
+        const rCur = rList.find((c) => c.state === 'building');
+        const rRem = rList.filter((c) => c.state === 'virgin').length;
+        legM.textContent = `جزء مقروء (${rDone})`;
+        legB.textContent = rCur ? `تقرأ فيه الآن (ج ${rCur.juz})` : 'تقرأ فيه الآن (٠)';
         legR.hidden = true;
-        legV.textContent = 'لم يُقرأ بعد';
+        legV.textContent = `لم يُقرأ بعد (${rRem})`;
       } else {
-        legM.textContent = 'متقن';
-        legB.textContent = 'قيد الحفظ';
+        const hDone = cities.filter((c) => (c.state || c.status) === 'mastered').length;
+        const hBuild = cities.filter((c) => ['seedling', 'oasis', 'village', 'building', 'near_mastered'].includes(c.state || c.status)).length;
+        const hRest = cities.filter((c) => ['ruined', 'fading'].includes(c.state || c.status)).length;
+        const hVirg = cities.filter((c) => (c.state || c.status) === 'virgin').length;
+        legM.textContent = `متقن (${hDone})`;
+        legB.textContent = `قيد الحفظ (${hBuild})`;
         legR.hidden = false;
-        legR.textContent = 'يحتاج مراجعة';
-        legV.textContent = 'لم يبدأ';
+        legR.textContent = `يحتاج مراجعة (${hRest})`;
+        legV.textContent = `لم يبدأ (${hVirg})`;
       }
     }
 
@@ -7510,7 +7935,7 @@ body, .topbar, .side-panel, .journey-stage {
         const rData = Engine.computeReadingCities(state);
         Journey.renderWindingJourney($('journey-map-host'), rData.orderedCities, rData.currentJuz, rData.currentJuz, 'from_baqarah', (juz) => {
           selectedJuz = juz;
-          openReadingSession(juz);
+          openReadingJuzModal(juz);
         }, { indicatorStyle: indStyle, isReading: true });
       } else {
         const todayMission = Engine.generateDailyMission(state, today);
@@ -8093,24 +8518,44 @@ body, .topbar, .side-panel, .journey-stage {
         const targetNow = Math.max(0.5, Math.round((r.dailyTargetPages || 5) * (season.readingMultiplier || 1) * 2) / 2);
         const estDays = Math.max(1, Math.ceil(Math.max(1, 605 - rawCurPage) / Math.max(0.5, targetNow)));
         const curJuzObj = QuranData.JUZ_CITIES.find((c) => curPageInt >= c.startPage && curPageInt <= c.endPage) || QuranData.JUZ_CITIES[0];
+        const curSurahObj = Engine.getReadingSurahAtPage(curPageInt);
+        const juzDonePages = Math.max(0, Math.round((rawCurPage - curJuzObj.startPage) * 10) / 10);
+        const juzPct = Math.min(100, Math.round((juzDonePages / Math.max(1, curJuzObj.totalPages)) * 100));
+        const last7 = Engine.getReadingLast7Days(state, today);
 
         host.innerHTML = `
           ${quickProgressStrip}
           ${seasonBanner}
           <div class="card" style="background:linear-gradient(135deg, var(--emerald-soft), var(--gold-soft));">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
-              <strong style="font-size:14px;">${Icons.book(16)} رحلة ورد القراءة</strong>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;">
+              <strong style="font-size:14.5px;">${Icons.book(16)} رحلة ورد القراءة</strong>
               <span class="done-badge">الختمة رقم ${(r.khatmatCount || 0) + 1}</span>
             </div>
-            <div class="sheet-sub" style="margin-top:4px;">وصلت إلى <strong>صفحة ${curPageDisp}</strong> من ٦٠٤ (الجزء ${curJuzObj.juz}) • المتبقي ~${estDays} يوماً</div>
-            <div class="sheet-sub" style="margin-top:2px;">قرأت هذا الأسبوع <strong>${readSummary.weekPages} وجه</strong> (${readSummary.activeDays7} أيام)</div>
-            <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            <div class="sheet-sub" style="margin-top:5px;">
+              <strong>صفحة ${curPageDisp}</strong> من ٦٠٤ • سورة <strong>${curSurahObj ? curSurahObj.name : ''}</strong> • الجزء ${curJuzObj.juz}
+            </div>
+            <div class="read-sub-progress">
+              <div class="read-sub-row"><span>تقدم الختمة الكاملة (~${estDays} يوماً متبقياً)</span><strong>${pct}%</strong></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
+            </div>
+            <div class="read-sub-progress">
+              <div class="read-sub-row"><span>تقدم الجزء ${curJuzObj.juz} الحالي (${juzDonePages} / ${curJuzObj.totalPages} وجه)</span><strong>${juzPct}%</strong></div>
+              <div class="progress-track"><div class="progress-fill" style="width:${juzPct}%"></div></div>
+            </div>
+            <div class="read-7day-strip" aria-label="سجل القراءة لآخر ٧ أيام">
+              ${last7.map((d) => `
+                <div class="r7-col ${d.isToday ? 'is-today' : ''} ${d.pages > 0 ? 'has-read' : ''}">
+                  <span class="r7-dow">${d.shortLabel}</span>
+                  <span class="r7-val">${d.pages > 0 ? d.pages : '—'}</span>
+                </div>
+              `).join('')}
+            </div>
           </div>
 
           <div class="card ${todayPages >= targetNow ? 'task-card is-done' : ''}">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px;flex-wrap:wrap;">
               <div class="card-title" style="margin:0;">${Icons.sprout(16)} ورد قراءة اليوم (مرن للفتور والهمة)</div>
-              ${todayPages >= targetNow ? `<span style="display:inline-flex;align-items:center;gap:6px;"><span class="done-badge">${Icons.check(11)} أتممت الهدف</span>${lastUndoSnapshot ? `<button type="button" class="hab-mini-act" data-inline-undo="1">تراجع ↶</button>` : ''}</span>` : ''}
+              ${todayPages >= targetNow ? `<span class="done-badge">${Icons.check(11)} أتممت الهدف</span>` : ''}
             </div>
             <div class="sheet-sub" style="margin-bottom:10px;">
               الهدف اليومي: <strong>${targetNow} وجه</strong> • قرأت اليوم: <strong>${todayPages} وجه</strong>
@@ -8124,13 +8569,24 @@ body, .topbar, .side-panel, .journey-stage {
                 <button type="button" class="qr-btn qr-target" data-qread="${targetNow}">+الهدف (${targetNow})</button>
               </div>
             </div>
+            ${todayPages > 0 ? `
+              <div class="read-undo-bar">
+                <button type="button" id="btn-undo-today-reading" class="hab-mini-act">تراجع عن قراءة اليوم (${todayPages} وجه) ↶</button>
+              </div>
+            ` : ''}
           </div>
 
           <div class="card">
-            <div class="card-title">${Icons.tools(15)} ضبط هدف ورد القراءة</div>
+            <div class="card-title">${Icons.tools(15)} تحديد موضعك وضبط هدف القراءة</div>
+            <div style="margin-bottom:9px;">
+              <label class="sheet-sub" for="read-cfg-juz">تبدأ من منتصف المصحف؟ اختر الجزء الذي وصلت إليه (يُعلّم ما قبله مقروءاً ✓):</label>
+              <select id="read-cfg-juz" class="field-input" style="width:100%;margin-top:4px;min-height:42px;">
+                ${QuranData.JUZ_CITIES.map((c) => `<option value="${c.juz}" ${c.juz === curJuzObj.juz ? 'selected' : ''}>الجزء ${c.juz} — ${c.title || c.cityName} (يبدأ ص ${c.startPage})</option>`).join('')}
+              </select>
+            </div>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <div>
-                <label class="sheet-sub">الصفحة الحالية (١–٦٠٤):</label>
+                <label class="sheet-sub">أو رقم الصفحة (١–٦٠٤):</label>
                 <input type="number" id="read-cfg-page" class="field-input" min="1" max="604" value="${curPageInt}" style="width:100%;margin-top:3px;">
               </div>
               <div>
@@ -8138,24 +8594,39 @@ body, .topbar, .side-panel, .journey-stage {
                 <input type="number" id="read-cfg-target" class="field-input" min="0.5" max="100" step="0.5" value="${r.dailyTargetPages || 5}" style="width:100%;margin-top:3px;">
               </div>
             </div>
-            <button type="button" id="btn-save-read-cfg" class="btn-secondary" style="width:100%;min-height:42px;">حفظ إعداد ورد القراءة</button>
+            <button type="button" id="btn-save-read-cfg" class="btn-secondary" style="width:100%;min-height:44px;">حفظ موضع وهدف القراءة</button>
           </div>
         `;
         $('btn-start-reading').addEventListener('click', () => openReadingSession());
         host.querySelectorAll('[data-qread]').forEach((btn) => {
           btn.addEventListener('click', async () => {
             const pCount = Number(btn.getAttribute('data-qread')) || 1;
-            saveUndoSnapshot(`تسجيل قراءة ${pCount} وجه`);
+            const undo = captureUndo(`تسجيل قراءة ${pCount} وجه`);
             const res = Engine.logReadingSession(state, { pagesCount: pCount, minutes: Math.max(2, Math.round(pCount * 2)) }, today);
             state = res.state;
             await saveState();
             refreshAll();
-            showToast(res.khatmahCompleted ? 'مبارك إتمام الختمة! ✦' : `تم تسجيل قراءة ${pCount} وجه ✦`, restoreLastUndo);
+            showToast(res.khatmahCompleted ? 'مبارك إتمام الختمة! ✦' : `تم تسجيل قراءة ${pCount} وجه ✦`, undo);
           });
         });
-        host.querySelectorAll('[data-inline-undo]').forEach((b) => {
-          b.addEventListener('click', () => restoreLastUndo());
-        });
+        if ($('btn-undo-today-reading')) {
+          $('btn-undo-today-reading').addEventListener('click', async () => {
+            const res = Engine.undoTodayReading(state, today);
+            if (res.undonePages > 0) {
+              state = res.state;
+              await saveState();
+              refreshAll();
+              showToast(`تم التراجع عن قراءة اليوم (${res.undonePages} وجه) ↶`);
+            }
+          });
+        }
+        if ($('read-cfg-juz')) {
+          $('read-cfg-juz').addEventListener('change', () => {
+            const jVal = Number($('read-cfg-juz').value) || 1;
+            const jObj = QuranData.JUZ_CITIES.find((c) => c.juz === jVal);
+            if (jObj && $('read-cfg-page')) $('read-cfg-page').value = String(jObj.startPage);
+          });
+        }
         $('btn-save-read-cfg').addEventListener('click', async () => {
           state = Engine.configureReadingPlan(state, {
             startPage: Number($('read-cfg-page').value) || 1,
@@ -8163,7 +8634,7 @@ body, .topbar, .side-panel, .journey-stage {
           });
           await saveState();
           refreshAll();
-          showToast('تم حفظ إعداد ورد القراءة بنجاح ✦');
+          showToast('تم حفظ موضع وهدف القراءة بنجاح ✦');
         });
         return;
       }
@@ -8843,7 +9314,7 @@ body, .topbar, .side-panel, .journey-stage {
           openAppDialog({
             title: 'شروط الاستخدام وبيانات الناشر',
             bullets: [
-              'تطبيق «رفيق التثبيت» (الإصدار v19.5) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
+              'تطبيق «رفيق التثبيت» (الإصدار v19.6) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
               'إشراف وتطوير: أ/ عبدالله حمدي.',
               'التطبيق مخصص للاستخدام الشخصي والتعليمي.'
             ],
@@ -9992,6 +10463,11 @@ body, .topbar, .side-panel, .journey-stage {
         refreshAll();
       });
     });
+    document.querySelectorAll('.legend-pills [data-leg-state]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        openLegendStatsModal(btn.getAttribute('data-leg-state'));
+      });
+    });
     window.addEventListener('rafiq:open-cloud-login', () => {
       $('onboarding-modal').classList.remove('open');
       setMobileView('tools');
@@ -10135,7 +10611,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=19.5').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=19.6').catch(function () {});
     }
   </script>
 </body>
