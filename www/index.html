@@ -2137,6 +2137,513 @@ body, .topbar, .side-panel, .journey-stage {
   border-color: transparent;
 }
 
+
+/* === v19.4 Help Guide Modal Design (All Screens) === */
+.help-guide-card {
+  width: min(520px, calc(100vw - 24px));
+  padding: 18px;
+}
+.help-guide-hdr {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 12px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.help-guide-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.help-guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  padding: 12px;
+  border-radius: 14px;
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+}
+.help-guide-ic {
+  width: 36px;
+  height: 36px;
+  border-radius: 11px;
+  background: var(--emerald-soft);
+  color: var(--emerald-bright);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.help-guide-txt strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  margin-bottom: 4px;
+  line-height: 1.4;
+}
+.help-guide-txt p {
+  margin: 0;
+  font-size: 12.8px;
+  line-height: 1.75;
+  color: var(--ink-muted);
+}
+
+/* === v19.4 Phone-Only UI & Habits Ergonomics Polish (< 840px — Tablet >= 840px 100% Untouched!) === */
+@media (max-width: 839px) {
+  /* Cleaner, airy mobile topbar that never crowds on 360px phones */
+  .topbar {
+    padding: calc(8px + env(safe-area-inset-top, 0px)) 12px 8px;
+    gap: 6px;
+  }
+  .brand-title {
+    font-size: 15px;
+  }
+  .points-pill {
+    padding: 4px 9px;
+    min-height: 32px;
+    font-size: 11.5px;
+    max-width: 124px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  #btn-mood-cycle {
+    padding: 4px 9px;
+    min-height: 32px;
+    font-size: 11.5px;
+  }
+  #btn-mood-cycle span {
+    max-width: 72px;
+  }
+
+  /* Tighter, balanced Today screen spacing & quick progress strip */
+  .side-panel-body {
+    padding: 12px 14px 44px !important;
+    gap: 12px;
+  }
+  .side-panel-body .card {
+    padding: 14px !important;
+    border-radius: 16px !important;
+  }
+  .quick-progress-strip {
+    gap: 6px;
+    margin-bottom: 4px;
+  }
+  .qp-item {
+    padding: 8px 4px;
+    border-radius: 13px;
+  }
+  .qp-val {
+    font-size: 13.5px;
+  }
+  .qp-lbl {
+    font-size: 10px;
+  }
+
+  /* Oasis controls balanced cleanly on phones */
+  .stage-controls {
+    padding: 8px 12px !important;
+    gap: 7px !important;
+  }
+  .stage-controls-row {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .view-switcher {
+    width: auto !important;
+    max-width: none !important;
+    flex: 1 1 150px;
+  }
+  .view-btn {
+    min-height: 36px !important;
+    font-size: 12px !important;
+    padding: 0 8px !important;
+  }
+  .legend-pills {
+    justify-content: center;
+    gap: 5px;
+  }
+
+  /* Mobile Habits Screen Overhaul: Clean Card-per-Habit, Crisp 7-Day Grid, Zero Cramping */
+  .habits-stage-host {
+    padding: 12px 12px 44px !important;
+  }
+  .habits-sanctuary {
+    gap: 12px !important;
+  }
+  #btn-habits-back-hifz {
+    display: none !important;
+  }
+  .hab-hero-card {
+    padding: 14px !important;
+    border-radius: 18px !important;
+  }
+  .hab-hero-card h2 {
+    font-size: 16px !important;
+  }
+  .hab-section-card {
+    padding: 13px !important;
+    border-radius: 18px !important;
+  }
+  .hab-matrix-header {
+    padding-bottom: 10px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hab-matrix-row {
+    background: var(--surface-subtle);
+    border: 1px solid var(--border) !important;
+    border-radius: 15px;
+    padding: 12px !important;
+    margin-bottom: 10px;
+    gap: 10px !important;
+  }
+  .hab-matrix-row:last-child {
+    margin-bottom: 0;
+  }
+  .hab-matrix-row.is-auto-row {
+    background: linear-gradient(135deg, color-mix(in srgb, var(--emerald-soft) 55%, var(--surface-subtle)), var(--surface-subtle));
+  }
+  .hab-row-title {
+    font-size: 14px !important;
+  }
+  .hab-days-cols {
+    gap: 5px !important;
+  }
+  .hab-cell {
+    height: 46px !important;
+    border-radius: 11px !important;
+    padding: 4px 2px !important;
+    gap: 3px !important;
+  }
+  .hab-cell-day {
+    font-size: 10.5px !important;
+    font-weight: 800 !important;
+    opacity: 0.9 !important;
+  }
+  .hab-order-btn {
+    min-width: 32px;
+    min-height: 32px;
+  }
+  .hab-day-pills {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .hab-dpill {
+    min-width: 38px;
+    min-height: 36px;
+  }
+  #new-habit-input {
+    width: 100%;
+    min-height: 46px;
+    font-size: 14.5px;
+  }
+  #btn-add-habit {
+    width: 100%;
+    min-height: 46px !important;
+    font-size: 14px !important;
+  }
+
+  /* Clean mobile tour card positioning */
+  .tour-card, .tour-tooltip {
+    max-width: calc(100vw - 24px) !important;
+    left: 12px !important;
+    right: 12px !important;
+    margin: 0 auto !important;
+  }
+}
+
+
+/* === v19.5 World-Class Hybrid Mobile Habits Sanctuary (Phone < 840px ONLY — Tablet >= 840px 100% Untouched!) === */
+.hab-mobile-shell {
+  display: none;
+}
+@media (max-width: 839px) {
+  .hab-desktop-shell {
+    display: none !important;
+  }
+  .hab-mobile-shell {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 36px;
+  }
+  .hab-m-hero {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 13px 14px;
+    border-radius: 18px;
+    background: linear-gradient(135deg, var(--emerald-soft), var(--surface));
+    border: 1px solid var(--border);
+  }
+  .hab-m-htitle {
+    margin: 0 0 2px;
+    font-size: 16px;
+    font-weight: 800;
+    color: var(--ink);
+  }
+  .hab-m-addbtn {
+    min-height: 40px;
+    padding: 0 14px;
+    border: none;
+    border-radius: 12px;
+    background: var(--tab-active-bg);
+    color: var(--tab-active-ink);
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 800;
+    cursor: pointer;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
+  }
+  .hab-m-addbtn:active {
+    transform: scale(0.96);
+  }
+
+  /* 7-Day Interactive Date Strip */
+  .hab-m-daystrip {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 5px;
+    padding: 6px;
+    border-radius: 16px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+  .hab-md-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 54px;
+    padding: 6px 2px;
+    border: 1px solid transparent;
+    border-radius: 12px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    cursor: pointer;
+    transition: background 0.16s ease, color 0.16s ease, border-color 0.16s ease;
+  }
+  .hab-md-pill.is-today {
+    border-color: var(--border-strong);
+  }
+  .hab-md-pill.active {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-ink);
+    border-color: transparent;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.18);
+  }
+  .hab-md-dow {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1;
+  }
+  .hab-md-num {
+    font-size: 13.5px;
+    font-weight: 800;
+    line-height: 1.1;
+  }
+  .hab-md-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 999px;
+    background: transparent;
+  }
+  .hab-md-dot.is-full {
+    background: #22c55e;
+  }
+  .hab-md-dot.is-part {
+    background: #f59e0b;
+  }
+  .hab-md-pill.active .hab-md-dot.is-full {
+    background: #ffffff;
+  }
+
+  /* Segmented View Switch + Weekly Schedule Shortcut */
+  .hab-m-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .hab-m-seg {
+    display: inline-flex;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    gap: 3px;
+  }
+  .hab-m-segbtn {
+    min-height: 36px;
+    padding: 0 12px;
+    border: none;
+    border-radius: 9px;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .hab-m-segbtn.active {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-ink);
+  }
+
+  /* Calm Apple/Habitify Habit Cards */
+  .hab-m-sec-lbl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: var(--ink-muted);
+    padding: 2px 4px;
+  }
+  .hab-m-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+  .hab-m-card {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 13px;
+    border-radius: 17px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    transition: border-color 0.18s ease, background 0.18s ease;
+  }
+  .hab-m-card.is-done {
+    background: color-mix(in srgb, var(--emerald-soft) 55%, var(--surface));
+    border-color: color-mix(in srgb, var(--emerald-bright) 45%, var(--border));
+  }
+  .hab-m-card.is-off-day {
+    opacity: 0.62;
+  }
+  .hab-m-check {
+    width: 46px;
+    height: 46px;
+    border-radius: 999px;
+    border: 2px solid var(--border-strong);
+    background: var(--surface-subtle);
+    color: var(--ink);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    cursor: pointer;
+    transition: transform 0.14s ease, background 0.18s ease, border-color 0.18s ease;
+  }
+  .hab-m-check:active {
+    transform: scale(0.92);
+  }
+  .hab-m-check.is-done {
+    background: var(--emerald-bright);
+    border-color: var(--emerald-bright);
+    color: #071226;
+    box-shadow: 0 4px 12px rgba(16, 185, 129, 0.28);
+  }
+  .hab-m-check.is-off {
+    border-style: dashed;
+    cursor: default;
+    color: var(--ink-muted);
+    font-weight: 700;
+  }
+  .hab-m-body {
+    flex: 1;
+    min-width: 0;
+  }
+  .hab-m-title {
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--ink);
+    line-height: 1.35;
+    margin-bottom: 4px;
+  }
+  .hab-m-card.is-done .hab-m-title {
+    color: var(--emerald-bright);
+  }
+  .hab-m-meta {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 11.5px;
+    color: var(--ink-muted);
+    flex-wrap: wrap;
+  }
+  .hab-m-dots {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .hmd {
+    width: 7px;
+    height: 7px;
+    border-radius: 999px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border-strong);
+  }
+  .hmd.is-done {
+    background: var(--emerald-bright);
+    border-color: var(--emerald-bright);
+  }
+  .hmd.is-off {
+    opacity: 0.28;
+    border-style: dashed;
+  }
+  .hab-m-go {
+    min-height: 36px;
+    padding: 0 11px;
+    border-radius: 10px;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-subtle);
+    color: var(--ink);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .hab-m-more {
+    width: 40px;
+    height: 40px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--ink-muted);
+    font-size: 19px;
+    font-weight: 800;
+    line-height: 1;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .hab-m-empty {
+    padding: 18px 14px;
+    border-radius: 16px;
+    border: 1px dashed var(--border-strong);
+    background: var(--surface);
+    color: var(--ink-muted);
+    font-size: 13px;
+    text-align: center;
+    line-height: 1.7;
+  }
+}
+
 </style>
 </head>
 <body>
@@ -6492,7 +6999,9 @@ body, .topbar, .side-panel, .journey-stage {
   let recentlyCelebratedJuz = null;
   let celebrateTimer = null;
   let lastRenderedTab = null;
-  let habitNewDays = null; // null = daily, or array of 0..6
+  let habitNewDays = null;
+  let mobileHabitDate = null;
+  let mobileHabitView = 'today'; // 'today' | 'week' // null = daily, or array of 0..6
   let editingHabitDaysId = null;
 
   function triggerIslandCelebration(juz) {
@@ -6652,6 +7161,194 @@ body, .topbar, .side-panel, .journey-stage {
         modal.classList.remove('open');
         refreshAll();
         showToast('تم حفظ جدولك الأسبوعي وتحديث العادات ✦');
+      });
+    }
+    modal.classList.add('open');
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+    draw();
+  }
+
+  function openAddHabitModal(smartSuggestions) {
+    const modal = $('app-dialog-modal');
+    if (!modal) return;
+    const dayOrder = [6, 0, 1, 2, 3, 4, 5];
+    const shortDay = { 6: 'س', 0: 'ح', 1: 'ن', 2: 'ث', 3: 'ر', 4: 'خ', 5: 'ج' };
+    let draftTitle = '';
+    let draftDays = null; // null = daily
+
+    function draw() {
+      const curDays = Array.isArray(draftDays) && draftDays.length ? draftDays : [0, 1, 2, 3, 4, 5, 6];
+      modal.innerHTML = `
+        <div class="app-dialog-card">
+          <div class="help-guide-hdr" style="margin-bottom:10px;padding-bottom:10px;">
+            <div>
+              <h3 class="app-dialog-title" style="margin:0;">إضافة عادة جديدة</h3>
+              <div class="sheet-sub" style="margin-top:2px;">اختر اسماً وأيام التكرار المناسبة لك</div>
+            </div>
+            <button type="button" id="mhab-close" class="icon-btn" aria-label="إغلاق">${Icons.close(15)}</button>
+          </div>
+          <input type="text" id="mhab-title-inp" class="field-input" style="width:100%;min-height:46px;font-size:15px;margin-bottom:10px;" placeholder="مثلاً: أذكار الصباح، صيام الإثنين والخميس..." value="${draftTitle.replace(/"/g, '&quot;')}">
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="preset-btn ${!draftDays ? 'active' : ''}" data-mh-pre="daily">يومياً</button>
+            <button type="button" class="preset-btn ${Array.isArray(draftDays) && draftDays.join(',') === '1,4' ? 'active' : ''}" data-mh-pre="mon_thu">الإثنين والخميس</button>
+            <button type="button" class="preset-btn ${Array.isArray(draftDays) && draftDays.join(',') === '5' ? 'active' : ''}" data-mh-pre="fri">الجمعة فقط</button>
+          </div>
+          <div class="hab-day-pills" style="margin-bottom:12px;">
+            ${dayOrder.map((dNum) => `<button type="button" class="hab-dpill ${curDays.includes(dNum) ? 'active' : ''}" data-mh-day="${dNum}">${shortDay[dNum]}</button>`).join('')}
+          </div>
+          ${Array.isArray(smartSuggestions) && smartSuggestions.length ? `
+            <div class="sheet-sub" style="margin-bottom:6px;font-size:12px;font-weight:700;">أو أضف من المقترحات الجاهزة بضغطة:</div>
+            <div class="pill-row" style="margin-bottom:12px;">
+              ${smartSuggestions.map((s) => `<button type="button" class="pill-btn" style="min-height:34px;font-size:12px;" data-mh-sug="${s.title}" data-mh-sugd="${s.days ? s.days.join(',') : ''}">+ ${s.title} <span style="opacity:0.7;">(${s.tag})</span></button>`).join('')}
+            </div>
+          ` : ''}
+          <div class="app-dialog-actions">
+            <button type="button" id="mhab-cancel" class="btn-secondary">إلغاء</button>
+            <button type="button" id="mhab-save" class="btn-primary">إضافة العادة ✦</button>
+          </div>
+        </div>
+      `;
+      const inp = $('mhab-title-inp');
+      if (inp) inp.addEventListener('input', () => { draftTitle = inp.value; });
+      $('mhab-close').addEventListener('click', () => modal.classList.remove('open'));
+      $('mhab-cancel').addEventListener('click', () => modal.classList.remove('open'));
+      modal.querySelectorAll('[data-mh-pre]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const p = b.getAttribute('data-mh-pre');
+          draftDays = p === 'mon_thu' ? [1, 4] : (p === 'fri' ? [5] : null);
+          draw();
+        });
+      });
+      modal.querySelectorAll('[data-mh-day]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const dNum = Number(b.getAttribute('data-mh-day'));
+          const set = new Set(Array.isArray(draftDays) && draftDays.length ? draftDays : [0, 1, 2, 3, 4, 5, 6]);
+          if (set.has(dNum) && set.size > 1) set.delete(dNum);
+          else set.add(dNum);
+          const arr = Array.from(set).sort((a, b2) => a - b2);
+          draftDays = arr.length >= 7 ? null : arr;
+          draw();
+        });
+      });
+      modal.querySelectorAll('[data-mh-sug]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const title = b.getAttribute('data-mh-sug');
+          const dRaw = b.getAttribute('data-mh-sugd');
+          const days = dRaw ? dRaw.split(',').map(Number) : null;
+          state = Engine.addCustomHabit(state, title, days);
+          await saveState();
+          modal.classList.remove('open');
+          refreshAll();
+          showToast(`تمت إضافة «${title}» ✦`);
+        });
+      });
+      $('mhab-save').addEventListener('click', async () => {
+        const clean = (draftTitle || '').trim();
+        if (!clean) { showToast('اكتب اسم العادة أولاً'); return; }
+        state = Engine.addCustomHabit(state, clean, draftDays);
+        await saveState();
+        modal.classList.remove('open');
+        refreshAll();
+        showToast(`تمت إضافة «${clean}» ✦`);
+      });
+    }
+    modal.classList.add('open');
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+    draw();
+  }
+
+  function openHabitActionsModal(habitId) {
+    const modal = $('app-dialog-modal');
+    if (!modal) return;
+    const list = (state && state.habits && state.habits.items) || [];
+    const idx = list.findIndex((x) => x.id === habitId);
+    if (idx < 0) return;
+    const item = list[idx];
+    const dayOrder = [6, 0, 1, 2, 3, 4, 5];
+    const shortDay = { 6: 'س', 0: 'ح', 1: 'ن', 2: 'ث', 3: 'ر', 4: 'خ', 5: 'ج' };
+    let draftDays = Array.isArray(item.days) && item.days.length ? item.days.slice() : null;
+
+    function draw() {
+      const curDays = Array.isArray(draftDays) && draftDays.length ? draftDays : [0, 1, 2, 3, 4, 5, 6];
+      modal.innerHTML = `
+        <div class="app-dialog-card">
+          <div class="help-guide-hdr" style="margin-bottom:10px;padding-bottom:10px;">
+            <div>
+              <h3 class="app-dialog-title" style="margin:0;">${item.title}</h3>
+              <div class="sheet-sub" style="margin-top:2px;">تنظيم أيام التكرار والترتيب</div>
+            </div>
+            <button type="button" id="hact-close" class="icon-btn" aria-label="إغلاق">${Icons.close(15)}</button>
+          </div>
+          <div class="sheet-sub" style="margin-bottom:6px;font-weight:700;">أيام التكرار:</div>
+          <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px;">
+            <button type="button" class="preset-btn ${!draftDays ? 'active' : ''}" data-ha-pre="daily">يومياً</button>
+            <button type="button" class="preset-btn ${Array.isArray(draftDays) && draftDays.join(',') === '1,4' ? 'active' : ''}" data-ha-pre="mon_thu">الإثنين والخميس</button>
+            <button type="button" class="preset-btn ${Array.isArray(draftDays) && draftDays.join(',') === '5' ? 'active' : ''}" data-ha-pre="fri">الجمعة فقط</button>
+          </div>
+          <div class="hab-day-pills" style="margin-bottom:14px;">
+            ${dayOrder.map((dNum) => `<button type="button" class="hab-dpill ${curDays.includes(dNum) ? 'active' : ''}" data-ha-day="${dNum}">${shortDay[dNum]}</button>`).join('')}
+          </div>
+          ${list.length > 1 ? `
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px;">
+              <button type="button" id="hact-up" class="btn-secondary" ${idx === 0 ? 'disabled' : ''}>↑ تحريك لأعلى</button>
+              <button type="button" id="hact-down" class="btn-secondary" ${idx === list.length - 1 ? 'disabled' : ''}>↓ تحريك لأسفل</button>
+            </div>
+          ` : ''}
+          <div class="app-dialog-actions">
+            <button type="button" id="hact-del" class="btn-danger">حذف العادة</button>
+            <button type="button" id="hact-save" class="btn-primary">حفظ التغييرات</button>
+          </div>
+        </div>
+      `;
+      $('hact-close').addEventListener('click', () => modal.classList.remove('open'));
+      modal.querySelectorAll('[data-ha-pre]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const p = b.getAttribute('data-ha-pre');
+          draftDays = p === 'mon_thu' ? [1, 4] : (p === 'fri' ? [5] : null);
+          draw();
+        });
+      });
+      modal.querySelectorAll('[data-ha-day]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const dNum = Number(b.getAttribute('data-ha-day'));
+          const set = new Set(Array.isArray(draftDays) && draftDays.length ? draftDays : [0, 1, 2, 3, 4, 5, 6]);
+          if (set.has(dNum) && set.size > 1) set.delete(dNum);
+          else set.add(dNum);
+          const arr = Array.from(set).sort((a, b2) => a - b2);
+          draftDays = arr.length >= 7 ? null : arr;
+          draw();
+        });
+      });
+      if ($('hact-up')) {
+        $('hact-up').addEventListener('click', async () => {
+          state = Engine.moveCustomHabit(state, habitId, -1);
+          await saveState();
+          modal.classList.remove('open');
+          refreshAll();
+        });
+      }
+      if ($('hact-down')) {
+        $('hact-down').addEventListener('click', async () => {
+          state = Engine.moveCustomHabit(state, habitId, 1);
+          await saveState();
+          modal.classList.remove('open');
+          refreshAll();
+        });
+      }
+      $('hact-del').addEventListener('click', async () => {
+        const undo = captureUndo('حذف العادة');
+        state = Engine.removeCustomHabit(state, habitId);
+        await saveState();
+        modal.classList.remove('open');
+        refreshAll();
+        showToast(`تم حذف «${item.title}»`, undo);
+      });
+      $('hact-save').addEventListener('click', async () => {
+        state = Engine.updateHabitDays(state, habitId, draftDays);
+        await saveState();
+        modal.classList.remove('open');
+        refreshAll();
+        showToast('تم حفظ أيام العادة ✦');
       });
     }
     modal.classList.add('open');
@@ -6944,7 +7641,7 @@ body, .topbar, .side-panel, .journey-stage {
           ${strip.map((d) => {
             const match = (autoMapByDay[d.date] || []).find((x) => x.id === a.id) || { scheduled: false, done: false };
             const isT = d.date === today;
-            const dLbl = `<span class="hab-cell-day">${d.label}</span>`;
+            const dDow = Engine.getLocalDateKey ? new Date(d.date + 'T12:00:00').getDay() : 0; const dLbl = `<span class="hab-cell-day">${shortDay[dDow] || d.label}</span>`;
             if (!match.scheduled) {
               return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدول — بلا تقصير">${dLbl}<span class="hab-cell-mark">—</span></div>`;
             }
@@ -6978,7 +7675,7 @@ body, .topbar, .side-panel, .journey-stage {
               const sched = Engine.isHabitScheduledOn(it, d.date);
               const done = Boolean(state.habits && state.habits.log && state.habits.log[d.date] && state.habits.log[d.date][it.id]);
               const isT = d.date === today;
-              const dLbl = `<span class="hab-cell-day">${d.label}</span>`;
+              const dDow = Engine.getLocalDateKey ? new Date(d.date + 'T12:00:00').getDay() : 0; const dLbl = `<span class="hab-cell-day">${shortDay[dDow] || d.label}</span>`;
               if (!sched) {
                 return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدولة في هذا اليوم">${dLbl}<span class="hab-cell-mark">—</span></div>`;
               }
@@ -7004,8 +7701,139 @@ body, .topbar, .side-panel, .journey-stage {
 
     const composerDays = Array.isArray(habitNewDays) && habitNewDays.length ? habitNewDays : [0, 1, 2, 3, 4, 5, 6];
 
+    // Mobile Hybrid Sanctuary data (Selected day defaults to today; user can tap any of the last 7 days!)
+    const validStripDates = strip.map((d) => d.date);
+    const selDate = (mobileHabitDate && validStripDates.includes(mobileHabitDate)) ? mobileHabitDate : today;
+    const selHab = Engine.getTodayHabits(state, selDate);
+    const selR = 22;
+    const selC = 2 * Math.PI * selR;
+    const selOff = selC - (selHab.pct / 100) * selC;
+    const selDayObj = strip.find((d) => d.date === selDate) || { label: 'اليوم', date: today };
+    const selDayTitle = selDate === today ? 'عادات اليوم' : `عادات ${selDayObj.label}`;
+
+    const mobileDayStripHtml = strip.map((d) => {
+      const dHab = Engine.getTodayHabits(state, d.date);
+      const dDow = new Date(d.date + 'T12:00:00').getDay();
+      const dayNum = Number(d.date.split('-')[2] || 1);
+      const dotCls = dHab.total > 0 && dHab.doneCount >= dHab.total ? 'is-full' : (dHab.doneCount > 0 ? 'is-part' : '');
+      return `
+        <button type="button" class="hab-md-pill ${d.date === selDate ? 'active' : ''} ${d.date === today ? 'is-today' : ''}" data-mhab-date="${d.date}">
+          <span class="hab-md-dow">${shortDay[dDow] || d.label}</span>
+          <span class="hab-md-num">${dayNum}</span>
+          <span class="hab-md-dot ${dotCls}"></span>
+        </button>
+      `;
+    }).join('');
+
+    const buildMiniDots = (isAuto, id, itemObj) => `
+      <div class="hab-m-dots" aria-hidden="true">
+        ${strip.map((d) => {
+          if (isAuto) {
+            const m = (autoMapByDay[d.date] || []).find((x) => x.id === id) || { scheduled: false, done: false };
+            if (!m.scheduled) return '<span class="hmd is-off"></span>';
+            return `<span class="hmd ${m.done ? 'is-done' : ''}"></span>`;
+          }
+          const sc = Engine.isHabitScheduledOn(itemObj, d.date);
+          if (!sc) return '<span class="hmd is-off"></span>';
+          const dn = Boolean(state.habits && state.habits.log && state.habits.log[d.date] && state.habits.log[d.date][id]);
+          return `<span class="hmd ${dn ? 'is-done' : ''}"></span>`;
+        }).join('')}
+      </div>
+    `;
+
+    const mobileAutoCards = (selHab.autoItems || []).map((a) => `
+      <div class="hab-m-card ${a.done ? 'is-done' : ''} ${!a.scheduled ? 'is-off-day' : ''}">
+        ${a.scheduled
+          ? `<button type="button" class="hab-m-check ${a.done ? 'is-done' : ''}" data-hid="${a.id}" data-hdate="${selDate}" aria-label="${a.title}">${a.done ? Icons.check(18) : ''}</button>`
+          : `<div class="hab-m-check is-off" aria-hidden="true">—</div>`}
+        <div class="hab-m-body">
+          <div class="hab-m-title">${a.title}</div>
+          <div class="hab-m-meta">
+            <span>${a.scheduled ? (a.done ? 'أُنجز ✓' : a.roleHint) : `${a.roleHint} • بلا تقصير`}</span>
+            ${buildMiniDots(true, a.id, null)}
+          </div>
+        </div>
+        <button type="button" class="hab-m-go" data-auto-go="${a.targetMode}" title="افتح الورد">افتح</button>
+      </div>
+    `).join('');
+
+    const mobileCustomCards = customList.map((it) => {
+      const sched = Engine.isHabitScheduledOn(it, selDate);
+      const done = Boolean(state.habits && state.habits.log && state.habits.log[selDate] && state.habits.log[selDate][it.id]);
+      return `
+        <div class="hab-m-card ${done ? 'is-done' : ''} ${!sched ? 'is-off-day' : ''}">
+          ${sched
+            ? `<button type="button" class="hab-m-check ${done ? 'is-done' : ''}" data-hid="${it.id}" data-hdate="${selDate}" aria-label="${it.title}">${done ? Icons.check(18) : ''}</button>`
+            : `<div class="hab-m-check is-off" aria-hidden="true">—</div>`}
+          <div class="hab-m-body">
+            <div class="hab-m-title">${it.title}</div>
+            <div class="hab-m-meta">
+              <span>${sched ? formatHabitDaysBadge(it.days) : 'غير مجدولة اليوم'}</span>
+              ${buildMiniDots(false, it.id, it)}
+            </div>
+          </div>
+          <button type="button" class="hab-m-more" data-hab-more="${it.id}" aria-label="خيارات العادة">⋯</button>
+        </div>
+      `;
+    }).join('');
+
+    const mobileShellHtml = `
+      <div class="hab-mobile-shell">
+        <div class="hab-m-hero">
+          <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <div style="position:relative;width:54px;height:54px;flex-shrink:0;">
+              <svg viewBox="0 0 54 54" style="width:54px;height:54px;transform:rotate(-90deg);">
+                <circle cx="27" cy="27" r="${selR}" fill="none" stroke="var(--surface-subtle)" stroke-width="5"></circle>
+                <circle cx="27" cy="27" r="${selR}" fill="none" stroke="var(--emerald-bright)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${selC.toFixed(1)}" stroke-dashoffset="${selOff.toFixed(1)}"></circle>
+              </svg>
+              <div style="position:absolute;inset:0;display:grid;place-items:center;font-weight:800;font-size:12.5px;color:var(--emerald-bright);">${selHab.pct}%</div>
+            </div>
+            <div style="min-width:0;">
+              <h2 class="hab-m-htitle">${selDayTitle} (${selHab.doneCount}/${selHab.total})</h2>
+              <div class="sheet-sub" style="font-size:12px;">اضغط الدائرة للإنجاز أو التراجع ↶</div>
+            </div>
+          </div>
+          <div class="hab-m-hactions">
+            <button type="button" class="hab-m-addbtn" id="btn-mhab-add">+ عادة</button>
+          </div>
+        </div>
+
+        <div class="hab-m-daystrip" role="tablist" aria-label="أيام الأسبوع">
+          ${mobileDayStripHtml}
+        </div>
+
+        <div class="hab-m-toolbar">
+          <div class="hab-m-seg" role="group" aria-label="طريقة عرض العادات">
+            <button type="button" class="hab-m-segbtn ${mobileHabitView === 'today' ? 'active' : ''}" data-mhab-view="today">عرض اليوم</button>
+            <button type="button" class="hab-m-segbtn ${mobileHabitView === 'week' ? 'active' : ''}" data-mhab-view="week">جدول الأسبوع</button>
+          </div>
+          <button type="button" class="hab-sched-btn" id="btn-mhab-weekly-sched">تعديل الأسبوع</button>
+        </div>
+
+        ${mobileHabitView === 'today' ? `
+          <div class="hab-m-sec-lbl">${Icons.star4(13)} أوراد خطتك</div>
+          <div class="hab-m-list">${mobileAutoCards}</div>
+
+          <div class="hab-m-sec-lbl" style="margin-top:14px;">${Icons.habits(13)} عاداتك الخاصة</div>
+          <div class="hab-m-list">
+            ${mobileCustomCards || `<div class="hab-m-empty">لا توجد عادات خاصة بعد — اضغط <strong>«+ عادة»</strong> لإضافة عادتك الأولى أو اختيار عادة جاهزة.</div>`}
+          </div>
+        ` : `
+          <div class="card hab-section-card">
+            <div class="card-title" style="margin:0 0 10px;">${Icons.star4(14)} جدول الأسبوع — أوراد خطتك</div>
+            ${autoRowsHtml}
+          </div>
+          <div class="card hab-section-card">
+            <div class="card-title" style="margin:0 0 10px;">${Icons.habits(14)} جدول الأسبوع — عاداتك الخاصة</div>
+            ${customRowsHtml || `<div class="sheet-sub" style="padding:10px 0;">لا توجد عادات خاصة بعد.</div>`}
+          </div>
+        `}
+      </div>
+    `;
+
     host.innerHTML = `
-      <div class="habits-sanctuary">
+      ${mobileShellHtml}
+      <div class="habits-sanctuary hab-desktop-shell">
         <div class="card hab-hero-card">
           <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between;">
             <div style="display:flex;align-items:center;gap:14px;">
@@ -7068,6 +7896,29 @@ body, .topbar, .side-panel, .journey-stage {
         </div>
       </div>
     `;
+
+    // Bind Mobile Hybrid Sanctuary events
+    host.querySelectorAll('[data-mhab-date]').forEach((b) => {
+      b.addEventListener('click', () => {
+        mobileHabitDate = b.getAttribute('data-mhab-date');
+        renderHabitsStage(today);
+      });
+    });
+    host.querySelectorAll('[data-mhab-view]').forEach((b) => {
+      b.addEventListener('click', () => {
+        mobileHabitView = b.getAttribute('data-mhab-view') === 'week' ? 'week' : 'today';
+        renderHabitsStage(today);
+      });
+    });
+    if ($('btn-mhab-add')) {
+      $('btn-mhab-add').addEventListener('click', () => openAddHabitModal(smartSuggestions));
+    }
+    if ($('btn-mhab-weekly-sched')) {
+      $('btn-mhab-weekly-sched').addEventListener('click', () => openWeeklyScheduleModal());
+    }
+    host.querySelectorAll('[data-hab-more]').forEach((b) => {
+      b.addEventListener('click', () => openHabitActionsModal(b.getAttribute('data-hab-more')));
+    });
 
     // Bind events
     if ($('btn-hab-weekly-sched')) {
@@ -7992,7 +8843,7 @@ body, .topbar, .side-panel, .journey-stage {
           openAppDialog({
             title: 'شروط الاستخدام وبيانات الناشر',
             bullets: [
-              'تطبيق «رفيق التثبيت» (الإصدار v19.3) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
+              'تطبيق «رفيق التثبيت» (الإصدار v19.5) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
               'إشراف وتطوير: أ/ عبدالله حمدي.',
               'التطبيق مخصص للاستخدام الشخصي والتعليمي.'
             ],
@@ -8684,7 +9535,33 @@ body, .topbar, .side-panel, .journey-stage {
     const existing = document.getElementById('tour-overlay-root');
     if (existing) existing.remove();
 
-    const steps = [
+    const isMobileTour = window.innerWidth < 840;
+    const steps = isMobileTour ? [
+      {
+        sel: '#mobile-today-switch',
+        title: '١. مسار يومك في شاشة «اليوم»',
+        text: 'من هنا تتنقل فوراً بين «الحفظ والمراجعة»، «ورد القراءة» (بمؤقت أو تسجيل سريع)، و«الجزء» الحالي.',
+        prepare: () => { appJourneyMode = 'hifz'; activeTab = 'mission'; if (mobileViewSetter) mobileViewSetter('today'); }
+      },
+      {
+        sel: '#mobile-bottom-nav [data-mnav="oasis"]',
+        title: '٢. شاشة «الواحة» (خريطة الـ ٣٠ جزءاً)',
+        text: 'اضغط هنا لمشاهدة خريطة القرآن كاملة، ويمكنك التبديل فوق الخريطة بين خريطة الحفظ وخريطة القراءة.',
+        prepare: () => { appJourneyMode = 'hifz'; stageView = 'journey'; if (mobileViewSetter) mobileViewSetter('oasis'); }
+      },
+      {
+        sel: '#mobile-bottom-nav [data-mnav="habits"]',
+        title: '٣. شاشة «عاداتي» وتنظيم الأسبوع',
+        text: 'تابع أورادك اليومية وعاداتك الخاصة بضغطة واحدة مع إمكانية التراجع وتعديل أيام الأسبوع وترتيب عاداتك.',
+        prepare: () => { if (mobileViewSetter) mobileViewSetter('habits'); }
+      },
+      {
+        sel: '#mobile-bottom-nav [data-mnav="tools"]',
+        title: '٤. شاشة «الإعدادات» والمزامنة',
+        text: 'من هنا تفعل المزامنة السحابية، تضبط الإشعارات، خطة الخاتم، واستراتيجية المراجعة.',
+        prepare: () => { if (mobileViewSetter) mobileViewSetter('tools'); }
+      }
+    ] : [
       {
         sel: '.journey-mode-switch',
         title: '١. المساحات الثلاث المستقلة',
@@ -8845,7 +9722,66 @@ body, .topbar, .side-panel, .journey-stage {
   }
 
   function openHelpGuideModal() {
-    startInteractiveTour();
+    closeModals();
+    const modal = $('app-dialog-modal');
+    if (!modal) { startInteractiveTour(); return; }
+    const sections = [
+      {
+        ic: Icons.mission(18),
+        title: '١. شاشة «اليوم» (الحفظ والمراجعة وورد القراءة)',
+        desc: 'من الشريط العلوي داخل «اليوم» تبدّل بين الحفظ والمراجعة، ورد القراءة (بمؤقت أو تسجيل سريع بضغطة واحدة من مصحفك)، وتفاصيل الجزء الحالي. وفي الأعلى يظهر شريط «إنجازك السريع» للاستمرارية والأجزاء المتقنة.'
+      },
+      {
+        ic: Icons.dome(18),
+        title: '٢. شاشة «الواحة» (خريطة الـ ٣٠ جزءاً)',
+        desc: 'تعرض رحلتك جزءاً بجزء. يمكنك التبديل فوق الخريطة بين «خريطة الحفظ» و«خريطة القراءة». الألوان: أخضر (متقن/مقروء) • أزرق/ذهبي (قيد الحفظ أو القراءة) • برتقالي (يحتاج مراجعة) • رمادي (لم يبدأ).'
+      },
+      {
+        ic: Icons.habits(18),
+        title: '٣. شاشة «عاداتي» (جدولك الأسبوعي وعاداتك الخاصة)',
+        desc: 'أورادك التلقائية مربوطة بجدولك الأسبوعي (أيام الشيخ مستقلة عن الحفظ الجديد)، وتقدر تضغط «تعديل أيام الأسبوع» لتغييرها، أو تضغط أي مربع للتعليم أو التراجع ↶، وترتّب عاداتك الخاصة بأزرار ↑ و ↓.'
+      },
+      {
+        ic: Icons.tools(18),
+        title: '٤. شاشة «الإعدادات» (المزامنة، الإشعارات، والنسخ الاحتياطي)',
+        desc: 'يعمل التطبيق أوفلاين بالكامل، ويمكنك تفعيل المزامنة السحابية المجانية لحفظ تقدمك بين الموبايل والتابلت، وتفعيل إشعارات التذكير الذكية، أو تعديل خطة المراجعة والختمة في أي وقت.'
+      }
+    ];
+    modal.innerHTML = `
+      <div class="app-dialog-card help-guide-card">
+        <div class="help-guide-hdr">
+          <div>
+            <h3 class="app-dialog-title" style="margin:0;">دليل استخدام «رفيق التثبيت»</h3>
+            <div class="sheet-sub" style="margin-top:2px;">شرح سريع وواضح لكل أقسام التطبيق</div>
+          </div>
+          <button type="button" id="help-close-x" class="icon-btn" aria-label="إغلاق">${Icons.close(15)}</button>
+        </div>
+        <div class="help-guide-list">
+          ${sections.map((s) => `
+            <div class="help-guide-item">
+              <div class="help-guide-ic">${s.ic}</div>
+              <div class="help-guide-txt">
+                <strong>${s.title}</strong>
+                <p>${s.desc}</p>
+              </div>
+            </div>
+          `).join('')}
+        </div>
+        <div class="app-dialog-actions">
+          <button type="button" id="help-start-tour" class="btn-secondary">جولة سريعة تفاعلية</button>
+          <button type="button" id="help-done" class="btn-primary">فهمت، لنبدأ ✦</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    const closeSelf = () => modal.classList.remove('open');
+    modal.onclick = (e) => { if (e.target === modal) closeSelf(); };
+    $('help-close-x').addEventListener('click', closeSelf);
+    $('help-done').addEventListener('click', closeSelf);
+    $('help-start-tour').addEventListener('click', () => {
+      closeSelf();
+      startInteractiveTour();
+    });
   }
 
 
@@ -9199,7 +10135,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=19.3').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=19.5').catch(function () {});
     }
   </script>
 </body>
