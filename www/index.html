@@ -1826,9 +1826,19 @@ body, .topbar, .side-panel, .journey-stage {
 
   /* Keep toast above the bottom navigation bar on mobile */
   #toast-bar {
+    top: auto !important;
     bottom: calc(80px + env(safe-area-inset-bottom, 0px)) !important;
-    max-width: calc(100vw - 32px);
+    height: auto !important;
+    max-height: 76px;
+    width: auto !important;
+    max-width: calc(100vw - 28px);
+    padding: 10px 16px;
     font-size: 13.5px;
+    line-height: 1.4;
+    transform: translateX(-50%) translateY(10px);
+  }
+  #toast-bar.show {
+    transform: translateX(-50%) translateY(0);
   }
 
   /* Make modals full-bleed comfortable bottom sheets on mobile */
@@ -2059,6 +2069,72 @@ body, .topbar, .side-panel, .journey-stage {
 }
 .btn-danger:active {
   transform: scale(0.98);
+}
+
+
+/* === v19.3 Habits Organization (Weekly Schedule Shortcut + Reorder Buttons) === */
+.hab-order-btn {
+  min-width: 30px;
+  min-height: 30px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.hab-order-btn:disabled {
+  opacity: 0.32;
+  cursor: default;
+}
+.hab-sched-btn {
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wk-modal-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.wk-modal-row:last-child {
+  border-bottom: none;
+}
+.wk-modal-pills {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.wk-mpill {
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  border: 1px solid var(--border);
+  background: var(--surface-subtle);
+  color: var(--ink-muted);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.wk-mpill.active {
+  background: var(--tab-active-bg);
+  color: var(--tab-active-ink);
+  border-color: transparent;
 }
 
 </style>
@@ -3233,6 +3309,8 @@ body, .topbar, .side-panel, .journey-stage {
         : `ورد الخاتم المنتظم — ${dailyJuzCount} جزء يومياً لإتمام الختمة في ${Math.ceil(30 / dailyJuzCount)} يوماً`;
       return {
         paused: false,
+        todayType,
+        dayRole: todayType,
         sheikhStatus: isSheikhMode ? (isSheikhToday ? 'today' : isSheikhTomorrow ? 'tomorrow' : 'normal') : 'solo',
         tasks,
         headline
@@ -3933,7 +4011,7 @@ body, .topbar, .side-panel, .journey-stage {
 
     const auto = [];
     if (isHifzJourney) {
-      const hifzSched = (role === 'hifz_review' || role === 'sheikh') || (role === 'review_only' && !hasProgress);
+      const hifzSched = (role === 'hifz_review') || (role === 'review_only' && !hasProgress);
       const hifzAutoDone = Boolean((dLog.newPages || 0) > 0 || (plan && Array.isArray(plan.tasks) && plan.tasks.some((t) => t.type === 'new' && t.completed)));
       const hifzDone = typeof manualLog.auto_hifz === 'boolean' ? manualLog.auto_hifz : hifzAutoDone;
       auto.push({
@@ -3943,7 +4021,21 @@ body, .topbar, .side-panel, .journey-stage {
         targetMode: 'hifz',
         scheduled: hifzSched,
         done: hifzDone,
-        roleHint: role === 'rest' ? 'يوم راحة' : (role === 'review_only' ? 'مراجعة فقط' : 'حسب خطتك')
+        roleHint: role === 'rest' ? 'يوم راحة' : (role === 'sheikh' ? 'يوم تسميع مع الشيخ' : (role === 'review_only' ? 'مراجعة فقط' : 'يوم حفظ'))
+      });
+    }
+    const hasSheikhInWeek = Object.keys(weekly).some((k) => weekly[k] === 'sheikh');
+    if (hasSheikhInWeek) {
+      const sheikhSched = role === 'sheikh';
+      const sheikhDone = typeof manualLog.auto_sheikh === 'boolean' ? manualLog.auto_sheikh : false;
+      auto.push({
+        id: 'auto_sheikh',
+        title: 'تسميع مع الشيخ',
+        auto: true,
+        targetMode: 'hifz',
+        scheduled: sheikhSched,
+        done: sheikhDone,
+        roleHint: sheikhSched ? 'موعد التسميع' : 'حسب أيام الشيخ'
       });
     }
     const revSched = role !== 'rest' && (hasProgress || prof.journey === 'khatim' || prof.journey === 'returning');
@@ -4034,6 +4126,20 @@ body, .topbar, .side-panel, .journey-stage {
       ? Array.from(new Set(days.map(Number).filter((d) => d >= 0 && d <= 6))).sort((a, b) => a - b)
       : null;
     h.items = h.items.map((it) => (it.id === habitId ? Object.assign({}, it, { days: normDays }) : it));
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  function moveCustomHabit(state, habitId, delta) {
+    const next = JSON.parse(JSON.stringify(state));
+    const h = ensureHabits(next);
+    const list = h.items || [];
+    const idx = list.findIndex((it) => it.id === habitId);
+    const target = idx + (delta < 0 ? -1 : 1);
+    if (idx < 0 || target < 0 || target >= list.length) return state;
+    const tmp = list[idx];
+    list[idx] = list[target];
+    list[target] = tmp;
     next.updatedAt = new Date().toISOString();
     return next;
   }
@@ -4425,6 +4531,7 @@ body, .topbar, .side-panel, .journey-stage {
     addCustomHabit,
     removeCustomHabit,
     updateHabitDays,
+    moveCustomHabit,
     getAutoPlanHabits,
     isHabitScheduledOn,
     applyKhatimPlan,
@@ -6494,6 +6601,64 @@ body, .topbar, .side-panel, .journey-stage {
     }
   }
 
+  function openWeeklyScheduleModal() {
+    const modal = $('app-dialog-modal');
+    if (!modal) return;
+    const prof = (state && state.profile) || {};
+    const draft = Object.assign(
+      {},
+      Engine.buildDefaultWeeklySchedule(prof.journey, prof.studyMode, prof.sheikhDays, prof.dailyMinutes),
+      prof.weeklySchedule || {}
+    );
+    const dayOrder = [6, 0, 1, 2, 3, 4, 5];
+    const roles = [
+      { key: 'hifz_review', label: 'حفظ ومراجعة' },
+      { key: 'review_only', label: 'مراجعة فقط' },
+      { key: 'sheikh', label: 'تسميع شيخ' },
+      { key: 'rest', label: 'راحة' }
+    ];
+    function draw() {
+      modal.innerHTML = `
+        <div class="app-dialog-card">
+          <h3 class="app-dialog-title">تنظيم أيام خطتك الأسبوعية</h3>
+          <p class="app-dialog-body" style="margin-bottom:8px;">اختر نوع كل يوم — سيتحدث قسم «عاداتي» وخطة اليوم تلقائياً (أيام الشيخ تظهر مستقلة عن الحفظ الجديد).</p>
+          <div>
+            ${dayOrder.map((d) => `
+              <div class="wk-modal-row">
+                <strong style="font-size:13px;min-width:56px;">${WEEK_LABELS[d]}</strong>
+                <div class="wk-modal-pills">
+                  ${roles.map((r) => `<button type="button" class="wk-mpill ${draft[d] === r.key ? 'active' : ''}" data-wk-d="${d}" data-wk-r="${r.key}">${r.label}</button>`).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="app-dialog-actions">
+            <button type="button" id="wk-cancel" class="btn-secondary">إلغاء</button>
+            <button type="button" id="wk-save" class="btn-primary">حفظ الجدول</button>
+          </div>
+        </div>
+      `;
+      modal.querySelectorAll('[data-wk-d]').forEach((b) => {
+        b.addEventListener('click', () => {
+          draft[Number(b.getAttribute('data-wk-d'))] = b.getAttribute('data-wk-r');
+          draw();
+        });
+      });
+      $('wk-cancel').addEventListener('click', () => modal.classList.remove('open'));
+      $('wk-save').addEventListener('click', async () => {
+        const today = Engine.getLocalDateKey();
+        state = Engine.updateWeeklySchedule(state, draft, today);
+        await saveState();
+        modal.classList.remove('open');
+        refreshAll();
+        showToast('تم حفظ جدولك الأسبوعي وتحديث العادات ✦');
+      });
+    }
+    modal.classList.add('open');
+    modal.onclick = (e) => { if (e.target === modal) modal.classList.remove('open'); };
+    draw();
+  }
+
   async function saveState(opts) {
     if (state) state.updatedAt = new Date().toISOString();
     try { await Storage.saveState(state); } catch (_) {}
@@ -6789,9 +6954,14 @@ body, .topbar, .side-panel, .journey-stage {
       </div>
     `).join('');
 
-    const customRowsHtml = (hab.customItems || []).map((it) => {
+    const customList = hab.customItems || [];
+    const customRowsHtml = customList.map((it, idx) => {
       const isEditing = editingHabitDaysId === it.id;
       const curDays = Array.isArray(it.days) && it.days.length ? it.days : [0, 1, 2, 3, 4, 5, 6];
+      const orderBtns = customList.length > 1 ? `
+        <button type="button" class="hab-order-btn" data-move-habit="${it.id}:-1" ${idx === 0 ? 'disabled' : ''} title="تحريك لأعلى">↑</button>
+        <button type="button" class="hab-order-btn" data-move-habit="${it.id}:1" ${idx === customList.length - 1 ? 'disabled' : ''} title="تحريك لأسفل">↓</button>
+      ` : '';
       return `
         <div class="hab-matrix-row">
           <div class="hab-row-info">
@@ -6799,6 +6969,7 @@ body, .topbar, .side-panel, .journey-stage {
               <strong class="hab-row-title">${it.title}</strong>
               <span class="hab-tag-days">${formatHabitDaysBadge(it.days)}</span>
               <button type="button" class="hab-mini-act" data-edit-hdays="${it.id}" title="تحديد أيام هذه العادة">أيام</button>
+              ${orderBtns}
               <button type="button" class="hab-mini-act is-del" data-del-habit="${it.id}" title="حذف العادة">×</button>
             </div>
           </div>
@@ -6856,7 +7027,10 @@ body, .topbar, .side-panel, .journey-stage {
 
         <div class="card hab-section-card">
           <div class="hab-matrix-header">
-            <div class="card-title" style="margin:0;">${Icons.star4(15)} عادات خطتك التلقائية (مربوطة بجدولك الأسبوعي)</div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+              <div class="card-title" style="margin:0;">${Icons.star4(15)} عادات خطتك التلقائية</div>
+              <button type="button" class="hab-sched-btn" id="btn-hab-weekly-sched">تعديل أيام الأسبوع</button>
+            </div>
             ${daysHeaderHtml}
           </div>
           ${autoRowsHtml}
@@ -6896,6 +7070,17 @@ body, .topbar, .side-panel, .journey-stage {
     `;
 
     // Bind events
+    if ($('btn-hab-weekly-sched')) {
+      $('btn-hab-weekly-sched').addEventListener('click', () => openWeeklyScheduleModal());
+    }
+    host.querySelectorAll('[data-move-habit]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const [hid, dStr] = b.getAttribute('data-move-habit').split(':');
+        state = Engine.moveCustomHabit(state, hid, Number(dStr));
+        await saveState();
+        refreshAll();
+      });
+    });
     if ($('btn-habits-back-hifz')) {
       $('btn-habits-back-hifz').addEventListener('click', () => {
         appJourneyMode = 'hifz';
@@ -7807,7 +7992,7 @@ body, .topbar, .side-panel, .journey-stage {
           openAppDialog({
             title: 'شروط الاستخدام وبيانات الناشر',
             bullets: [
-              'تطبيق «رفيق التثبيت» (الإصدار v19.2) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
+              'تطبيق «رفيق التثبيت» (الإصدار v19.3) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
               'إشراف وتطوير: أ/ عبدالله حمدي.',
               'التطبيق مخصص للاستخدام الشخصي والتعليمي.'
             ],
@@ -9014,7 +9199,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=19.2').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=19.3').catch(function () {});
     }
   </script>
 </body>
