@@ -1531,9 +1531,55 @@ body, .topbar, .side-panel, .journey-stage {
   .journey-mode-switch,
   #btn-help-guide,
   #btn-khatim-plan,
-  #btn-toggle-panel,
-  .legend-pills {
+  #btn-toggle-panel {
     display: none !important;
+  }
+  .stage-controls {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+    padding: 8px 12px;
+  }
+  .stage-controls-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .mobile-oasis-mode-switch {
+    display: inline-flex !important;
+    gap: 4px;
+    padding: 3px;
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+  }
+  .mo-btn {
+    min-height: 36px;
+    padding: 0 11px;
+    border-radius: 9px;
+    border: none;
+    background: transparent;
+    color: var(--ink-muted);
+    font-family: inherit;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .mo-btn.active {
+    background: var(--tab-active-bg);
+    color: var(--tab-active-ink);
+  }
+  .legend-pills {
+    display: flex !important;
+    flex-wrap: wrap;
+    gap: 5px;
+    justify-content: flex-start;
+  }
+  .leg-chip {
+    font-size: 11px;
+    padding: 2px 8px;
   }
   .topbar-actions {
     gap: 6px;
@@ -1876,6 +1922,145 @@ body, .topbar, .side-panel, .journey-stage {
   }
 }
 
+
+/* === v19.2 Stranger-Friendly Polish: Quick Progress Strip, Quick Read Row, Oasis Mode Switch & Native In-App Dialog === */
+.stage-controls-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.mobile-oasis-mode-switch {
+  display: none;
+}
+
+.quick-progress-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.qp-item {
+  background: var(--surface-subtle);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 7px 6px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.qp-val {
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.qp-lbl {
+  font-size: 10.5px;
+  color: var(--ink-muted);
+  line-height: 1.25;
+}
+
+.quick-read-box {
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+}
+.quick-read-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-muted);
+  margin-bottom: 7px;
+}
+.quick-read-row {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 7px;
+}
+.qr-btn {
+  min-height: 44px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface-subtle);
+  color: var(--ink);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+}
+.qr-btn:active {
+  transform: scale(0.97);
+}
+.qr-btn.qr-target {
+  background: var(--emerald-soft);
+  border-color: var(--emerald-bright);
+  color: var(--emerald-bright);
+}
+
+.app-dialog-card {
+  width: min(440px, calc(100vw - 32px));
+  max-height: 82dvh;
+  overflow-y: auto;
+  background: var(--surface-elevated, var(--surface));
+  border: 1px solid var(--border-strong);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 22px 54px rgba(0, 0, 0, 0.45);
+  color: var(--ink);
+}
+.app-dialog-title {
+  margin: 0 0 10px;
+  font-size: 17px;
+  font-weight: 800;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.app-dialog-body {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ink-muted);
+  margin: 0 0 12px;
+}
+.app-dialog-list {
+  margin: 0 0 16px;
+  padding: 0 18px 0 0;
+  font-size: 13.5px;
+  line-height: 1.85;
+  color: var(--ink);
+}
+.app-dialog-list li {
+  margin-bottom: 5px;
+}
+.app-dialog-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+.app-dialog-actions button {
+  min-height: 46px;
+  min-width: 108px;
+  flex: 1 1 120px;
+}
+.btn-danger {
+  border: none;
+  border-radius: 12px;
+  padding: 10px 16px;
+  background: #c63636;
+  color: #ffffff;
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.btn-danger:active {
+  transform: scale(0.98);
+}
+
 </style>
 </head>
 <body>
@@ -1911,7 +2096,7 @@ body, .topbar, .side-panel, .journey-stage {
       <div id="mobile-today-switch" class="mobile-today-switch" role="group" aria-label="مسار اليوم">
         <button type="button" class="mt-btn active" data-mt="hifz">الحفظ والمراجعة</button>
         <button type="button" class="mt-btn" data-mt="read">ورد القراءة</button>
-        <button type="button" class="mt-btn" data-mt="city">المحطة</button>
+        <button type="button" class="mt-btn" data-mt="city">الجزء</button>
       </div>
       <nav class="panel-tabs" role="tablist">
         <button type="button" class="panel-tab active" data-tab="mission" role="tab">
@@ -1936,15 +2121,22 @@ body, .topbar, .side-panel, .journey-stage {
       <canvas id="ambient-motes-canvas" aria-hidden="true"></canvas>
 
       <div class="stage-controls">
-        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;"><button type="button" id="btn-toggle-panel" class="pill-btn" style="min-height:32px;">إخفاء الخطة</button><div class="view-switcher">
-          <button type="button" id="btn-view-journey" class="view-btn active">مسار الرحلة (٣٠)</button>
-          <button type="button" id="btn-view-island" class="view-btn">الجزيرة عن قرب</button>
-        </div></div>
+        <div class="stage-controls-row">
+          <button type="button" id="btn-toggle-panel" class="pill-btn" style="min-height:32px;">إخفاء الخطة</button>
+          <div id="mobile-oasis-mode-switch" class="mobile-oasis-mode-switch" role="group" aria-label="نوع الخريطة">
+            <button type="button" class="mo-btn active" data-mo="hifz">خريطة الحفظ</button>
+            <button type="button" class="mo-btn" data-mo="reading">خريطة القراءة</button>
+          </div>
+          <div class="view-switcher">
+            <button type="button" id="btn-view-journey" class="view-btn active">مسار الرحلة (٣٠)</button>
+            <button type="button" id="btn-view-island" class="view-btn">الجزء عن قرب</button>
+          </div>
+        </div>
         <div class="legend-pills">
-          <span class="leg-chip leg-mastered">متقن</span>
-          <span class="leg-chip leg-building">تعمير / شتلة</span>
-          <span class="leg-chip leg-restore">ترميم / ريّ</span>
-          <span class="leg-chip leg-virgin">بكر</span>
+          <span id="legend-mastered" class="leg-chip leg-mastered">متقن</span>
+          <span id="legend-building" class="leg-chip leg-building">قيد الحفظ</span>
+          <span id="legend-restore" class="leg-chip leg-restore">يحتاج مراجعة</span>
+          <span id="legend-virgin" class="leg-chip leg-virgin">لم يبدأ</span>
         </div>
       </div>
 
@@ -1980,6 +2172,7 @@ body, .topbar, .side-panel, .journey-stage {
   <div id="khatim-modal" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="خطة الخاتم"></div>
   <div id="session-modal" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="جلسة الغابة والتركيز"></div>
   <div id="onboarding-modal" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="إعداد الرحلة"></div>
+  <div id="app-dialog-modal" class="drawer-backdrop" role="dialog" aria-modal="true" aria-label="نافذة تأكيد"></div>
 
   <input type="file" id="hidden-import-input" accept="application/json" style="display:none;">
   <div id="toast-bar" role="status" aria-live="polite"></div>
@@ -3733,7 +3926,7 @@ body, .topbar, .side-panel, .journey-stage {
     const role = weekly[dow] || 'hifz_review';
     const dLog = (state && state.dailyLog && state.dailyLog[dKey]) || {};
     const plan = (state && state.dailyPlan && state.dailyPlan[dKey]) || null;
-    const readPages = (state && state.reading && state.reading.dailyLog && state.reading.dailyLog[dKey]) || 0;
+    const readPages = (state && state.reading && state.reading.log && state.reading.log[dKey] && state.reading.log[dKey].pages) || (state && state.reading && state.reading.dailyLog && state.reading.dailyLog[dKey]) || 0;
     const manualLog = (state && state.habits && state.habits.log && state.habits.log[dKey]) || {};
     const isHifzJourney = prof.journey !== 'khatim' && prof.journey !== 'returning';
     const hasProgress = Object.keys((state && state.progress) || {}).length > 0;
@@ -4033,6 +4226,7 @@ body, .topbar, .side-panel, .journey-stage {
   function computeReadingCities(state) {
     const r = ensureReading(JSON.parse(JSON.stringify(state)));
     const curPage = Math.max(1, Math.min(604, Number(r.currentPage) || 1));
+    const hasStartedReading = curPage > 1 || (r.khatmatCount || 0) > 0 || Object.keys(r.log || {}).some((k) => ((r.log[k] && r.log[k].pages) || 0) > 0);
     const orderedCities = QuranData.JUZ_CITIES.map((c) => {
       let stateKey = 'virgin';
       let pct = 0;
@@ -4040,8 +4234,14 @@ body, .topbar, .side-panel, .journey-stage {
         stateKey = 'mastered';
         pct = 100;
       } else if (curPage >= c.startPage && curPage <= c.endPage) {
-        stateKey = 'building';
-        pct = Math.max(5, Math.min(99, Math.round(((curPage - c.startPage + 1) / Math.max(1, c.totalPages)) * 100)));
+        if (!hasStartedReading && c.juz === 1) {
+          stateKey = 'virgin';
+          pct = 0;
+        } else {
+          stateKey = 'building';
+          const doneInJuz = Math.max(0.25, curPage - c.startPage);
+          pct = Math.max(4, Math.min(99, Math.round((doneInJuz / Math.max(1, c.totalPages)) * 100)));
+        }
       }
       return {
         juz: c.juz,
@@ -4056,7 +4256,36 @@ body, .topbar, .side-panel, .journey-stage {
       };
     });
     const curJuzObj = orderedCities.find((c) => c.state === 'building') || orderedCities[0];
-    return { orderedCities, currentJuz: curJuzObj ? curJuzObj.juz : 1, currentPage: Math.floor(curPage) };
+    return { orderedCities, currentJuz: curJuzObj ? curJuzObj.juz : 1, currentPage: Math.round(curPage * 10) / 10 };
+  }
+
+  function getReadingWeeklySummary(state, todayKey) {
+    const today = todayKey || getLocalDateKey();
+    const r = (state && state.reading) || { log: {}, khatmatCount: 0 };
+    const log = r.log || {};
+    const todayPages = Math.round(((log[today] && log[today].pages) || 0) * 10) / 10;
+    let weekPages = 0;
+    let activeDays7 = 0;
+    for (let i = 0; i < 7; i += 1) {
+      const k = addDays(today, -i);
+      const p = (log[k] && Number(log[k].pages)) || 0;
+      if (p > 0) {
+        weekPages += p;
+        activeDays7 += 1;
+      }
+    }
+    let totalPages = 0;
+    Object.keys(log).forEach((k) => {
+      const p = (log[k] && Number(log[k].pages)) || 0;
+      if (p > 0) totalPages += p;
+    });
+    return {
+      todayPages,
+      weekPages: Math.round(weekPages * 10) / 10,
+      totalPages: Math.round(totalPages * 10) / 10,
+      khatmatCount: Number(r.khatmatCount || 0),
+      activeDays7
+    };
   }
 
   // ---------- Islamic Seasons Engine (رمضان، عيد الفطر، عشر ذي الحجة، عيد الأضحى) ----------
@@ -4207,6 +4436,7 @@ body, .topbar, .side-panel, .journey-stage {
     configureReadingPlan,
     logReadingSession,
     computeReadingCities,
+    getReadingWeeklySummary,
     getActiveSeason,
     buildDefaultWeeklySchedule,
     updateWeeklySchedule,
@@ -5200,9 +5430,30 @@ body, .topbar, .side-panel, .journey-stage {
     }
   }
 
+  async function clearAll() {
+    memoryState = null;
+    memoryOutbox = [];
+    try {
+      if (root.localStorage) {
+        root.localStorage.removeItem(LS_KEY);
+      }
+    } catch (_) {}
+    try {
+      const db = await openDb();
+      await new Promise((resolve) => {
+        const tx = db.transaction([STORE_STATE, STORE_OUTBOX], 'readwrite');
+        tx.objectStore(STORE_STATE).clear();
+        tx.objectStore(STORE_OUTBOX).clear();
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      });
+    } catch (_) {}
+  }
+
   const StorageAdapter = {
     loadState,
     saveState,
+    clearAll,
     getPendingSyncCount,
     getDeviceId
   };
@@ -6200,13 +6451,46 @@ body, .topbar, .side-panel, .journey-stage {
   }
 
   function closeModals() {
-    ['khatim-modal', 'session-modal'].forEach((id) => {
+    ['khatim-modal', 'session-modal', 'app-dialog-modal'].forEach((id) => {
       const el = $(id);
       if (el) el.classList.remove('open');
     });
     if (focusTimerInterval) {
       clearInterval(focusTimerInterval);
       focusTimerInterval = null;
+    }
+  }
+
+  function openAppDialog(opts) {
+    const modal = $('app-dialog-modal');
+    if (!modal) return;
+    const o = opts || {};
+    const bulletsHtml = Array.isArray(o.bullets) && o.bullets.length
+      ? `<ul class="app-dialog-list">${o.bullets.map((b) => `<li>${b}</li>`).join('')}</ul>`
+      : '';
+    const hasConfirm = typeof o.onConfirm === 'function';
+    modal.innerHTML = `
+      <div class="app-dialog-card">
+        <h3 class="app-dialog-title">${o.title || 'تنبيه'}</h3>
+        ${o.message ? `<p class="app-dialog-body">${o.message}</p>` : ''}
+        ${bulletsHtml}
+        <div class="app-dialog-actions">
+          ${hasConfirm ? `<button type="button" id="dlg-cancel" class="btn-secondary">${o.cancelLabel || 'إلغاء'}</button>` : ''}
+          <button type="button" id="dlg-ok" class="${o.danger ? 'btn-danger' : 'btn-primary'}">${o.confirmLabel || (hasConfirm ? 'تأكيد' : 'حسناً')}</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    const closeSelf = () => modal.classList.remove('open');
+    modal.onclick = (e) => { if (e.target === modal) closeSelf(); };
+    const btnCancel = $('dlg-cancel');
+    if (btnCancel) btnCancel.addEventListener('click', closeSelf);
+    const btnOk = $('dlg-ok');
+    if (btnOk) {
+      btnOk.addEventListener('click', async () => {
+        closeSelf();
+        if (hasConfirm) await o.onConfirm();
+      });
     }
   }
 
@@ -6225,7 +6509,6 @@ body, .topbar, .side-panel, .journey-stage {
     if ($('brand-emblem')) $('brand-emblem').innerHTML = Icons.star4(18);
     if ($('ic-khatim-top')) $('ic-khatim-top').innerHTML = Icons.khatim(16);
     if ($('ic-tab-mission')) $('ic-tab-mission').innerHTML = Icons.mission(17);
-    if ($('ic-tab-habits')) $('ic-tab-habits').innerHTML = Icons.habits(17);
     if ($('ic-tab-city')) $('ic-tab-city').innerHTML = Icons.dome(17);
     if ($('ic-tab-tools')) $('ic-tab-tools').innerHTML = Icons.tools(17);
     if ($('ic-mnav-today')) $('ic-mnav-today').innerHTML = Icons.mission(19);
@@ -6307,6 +6590,29 @@ body, .topbar, .side-panel, .journey-stage {
     if (mtWrap) {
       const curMt = activeTab === 'city' ? 'city' : (appJourneyMode === 'reading' ? 'read' : 'hifz');
       mtWrap.querySelectorAll('.mt-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-mt') === curMt));
+    }
+    const moWrap = $('mobile-oasis-mode-switch');
+    if (moWrap) {
+      const curMo = appJourneyMode === 'reading' ? 'reading' : 'hifz';
+      moWrap.querySelectorAll('.mo-btn').forEach((b) => b.classList.toggle('active', b.getAttribute('data-mo') === curMo));
+    }
+    const legM = $('legend-mastered');
+    const legB = $('legend-building');
+    const legR = $('legend-restore');
+    const legV = $('legend-virgin');
+    if (legM && legB && legR && legV) {
+      if (appJourneyMode === 'reading') {
+        legM.textContent = 'جزء مقروء';
+        legB.textContent = 'تقرأ فيه الآن';
+        legR.hidden = true;
+        legV.textContent = 'لم يُقرأ بعد';
+      } else {
+        legM.textContent = 'متقن';
+        legB.textContent = 'قيد الحفظ';
+        legR.hidden = false;
+        legR.textContent = 'يحتاج مراجعة';
+        legV.textContent = 'لم يبدأ';
+      }
     }
 
     applyMood();
@@ -6729,23 +7035,39 @@ body, .topbar, .side-panel, .journey-stage {
         </div>
       ` : '';
 
+      const masteredCount = cities.filter((c) => (c.state || c.status) === 'mastered').length;
+      const readSummary = Engine.getReadingWeeklySummary(state, today);
+      const streakNow = (state.streak && state.streak.current) || 0;
+      const quickProgressStrip = `
+        <div class="quick-progress-strip" aria-label="ملخص إنجازك السريع">
+          <div class="qp-item"><span class="qp-val">${Icons.flame(13)} ${streakNow}</span><span class="qp-lbl">يوم استمرارية</span></div>
+          <div class="qp-item"><span class="qp-val">${masteredCount}/٣٠</span><span class="qp-lbl">أجزاء متقنة</span></div>
+          <div class="qp-item"><span class="qp-val">${readSummary.weekPages}</span><span class="qp-lbl">وجه هذا الأسبوع</span></div>
+          <div class="qp-item"><span class="qp-val">${readSummary.khatmatCount}</span><span class="qp-lbl">ختمات مكتملة</span></div>
+        </div>
+      `;
+
       if (appJourneyMode === 'reading') {
         const r = state.reading || { currentPage: 1, dailyTargetPages: 5, preferredUnit: 'pages', khatmatCount: 0, log: {} };
-        const curPage = Math.max(1, Math.min(604, Math.floor(r.currentPage || 1)));
-        const pct = Math.min(100, Math.round((curPage / 604) * 100));
-        const todayPages = (r.log && r.log[today] && r.log[today].pages) || 0;
+        const rawCurPage = Math.max(1, Math.min(604, Math.round((Number(r.currentPage) || 1) * 10) / 10));
+        const curPageInt = Math.floor(rawCurPage);
+        const curPageDisp = String(rawCurPage);
+        const pct = Math.min(100, Math.round(((rawCurPage - 1) / 604) * 100));
+        const todayPages = readSummary.todayPages;
         const targetNow = Math.max(0.5, Math.round((r.dailyTargetPages || 5) * (season.readingMultiplier || 1) * 2) / 2);
-        const estDays = Math.max(1, Math.ceil(Math.max(0, 604 - curPage) / Math.max(0.5, targetNow)));
-        const curJuzObj = QuranData.JUZ_CITIES.find((c) => curPage >= c.startPage && curPage <= c.endPage) || QuranData.JUZ_CITIES[0];
+        const estDays = Math.max(1, Math.ceil(Math.max(1, 605 - rawCurPage) / Math.max(0.5, targetNow)));
+        const curJuzObj = QuranData.JUZ_CITIES.find((c) => curPageInt >= c.startPage && curPageInt <= c.endPage) || QuranData.JUZ_CITIES[0];
 
         host.innerHTML = `
+          ${quickProgressStrip}
           ${seasonBanner}
           <div class="card" style="background:linear-gradient(135deg, var(--emerald-soft), var(--gold-soft));">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
               <strong style="font-size:14px;">${Icons.book(16)} رحلة ورد القراءة</strong>
               <span class="done-badge">الختمة رقم ${(r.khatmatCount || 0) + 1}</span>
             </div>
-            <div class="sheet-sub" style="margin-top:4px;">وصلت إلى <strong>صفحة ${curPage}</strong> من ٦٠٤ (الجزء ${curJuzObj.juz}) • المتبقي ~${estDays} يوماً</div>
+            <div class="sheet-sub" style="margin-top:4px;">وصلت إلى <strong>صفحة ${curPageDisp}</strong> من ٦٠٤ (الجزء ${curJuzObj.juz}) • المتبقي ~${estDays} يوماً</div>
+            <div class="sheet-sub" style="margin-top:2px;">قرأت هذا الأسبوع <strong>${readSummary.weekPages} وجه</strong> (${readSummary.activeDays7} أيام)</div>
             <div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>
           </div>
 
@@ -6757,7 +7079,15 @@ body, .topbar, .side-panel, .journey-stage {
             <div class="sheet-sub" style="margin-bottom:10px;">
               الهدف اليومي: <strong>${targetNow} وجه</strong> • قرأت اليوم: <strong>${todayPages} وجه</strong>
             </div>
-            <button type="button" class="btn-primary" id="btn-start-reading" style="width:100%;">${Icons.sparkle(15)} ابدأ جلسة القراءة والتركيز</button>
+            <button type="button" class="btn-primary" id="btn-start-reading" style="width:100%;">${Icons.sparkle(15)} ابدأ جلسة القراءة والتركيز (بمؤقت)</button>
+            <div class="quick-read-box">
+              <div class="quick-read-lbl">قرأت من مصحفك؟ سجّل بضغطة واحدة بدون مؤقت:</div>
+              <div class="quick-read-row">
+                <button type="button" class="qr-btn" data-qread="1">+١ وجه</button>
+                <button type="button" class="qr-btn" data-qread="2">+٢ وجه</button>
+                <button type="button" class="qr-btn qr-target" data-qread="${targetNow}">+الهدف (${targetNow})</button>
+              </div>
+            </div>
           </div>
 
           <div class="card">
@@ -6765,17 +7095,31 @@ body, .topbar, .side-panel, .journey-stage {
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">
               <div>
                 <label class="sheet-sub">الصفحة الحالية (١–٦٠٤):</label>
-                <input type="number" id="read-cfg-page" class="field-input" min="1" max="604" value="${curPage}" style="width:100%;margin-top:3px;">
+                <input type="number" id="read-cfg-page" class="field-input" min="1" max="604" value="${curPageInt}" style="width:100%;margin-top:3px;">
               </div>
               <div>
                 <label class="sheet-sub">الهدف اليومي (بالأوجه):</label>
                 <input type="number" id="read-cfg-target" class="field-input" min="0.5" max="100" step="0.5" value="${r.dailyTargetPages || 5}" style="width:100%;margin-top:3px;">
               </div>
             </div>
-            <button type="button" id="btn-save-read-cfg" class="btn-secondary" style="width:100%;min-height:36px;">حفظ إعداد ورد القراءة</button>
+            <button type="button" id="btn-save-read-cfg" class="btn-secondary" style="width:100%;min-height:42px;">حفظ إعداد ورد القراءة</button>
           </div>
         `;
         $('btn-start-reading').addEventListener('click', () => openReadingSession());
+        host.querySelectorAll('[data-qread]').forEach((btn) => {
+          btn.addEventListener('click', async () => {
+            const pCount = Number(btn.getAttribute('data-qread')) || 1;
+            saveUndoSnapshot(`تسجيل قراءة ${pCount} وجه`);
+            const res = Engine.logReadingSession(state, { pagesCount: pCount, minutes: Math.max(2, Math.round(pCount * 2)) }, today);
+            state = res.state;
+            await saveState();
+            refreshAll();
+            showToast(res.khatmahCompleted ? 'مبارك إتمام الختمة! ✦' : `تم تسجيل قراءة ${pCount} وجه ✦`, restoreLastUndo);
+          });
+        });
+        host.querySelectorAll('[data-inline-undo]').forEach((b) => {
+          b.addEventListener('click', () => restoreLastUndo());
+        });
         $('btn-save-read-cfg').addEventListener('click', async () => {
           state = Engine.configureReadingPlan(state, {
             startPage: Number($('read-cfg-page').value) || 1,
@@ -6834,6 +7178,7 @@ body, .topbar, .side-panel, .journey-stage {
           const parts = live.greeting.split(' — ');
           return `<div class="time-greeting-bar"><span><strong>${parts[0]}</strong> — ${parts[1] || ''}</span><span class="time-season-pill">${isAuto ? '✦ ' + live.seasonLabel : live.seasonLabel}</span></div>`;
         })()}
+        ${quickProgressStrip}
         <div class="card" style="background:linear-gradient(135deg, var(--emerald-soft), var(--gold-soft));">
           <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
             <strong style="font-size:13.5px;">${Icons.star4(15)} ${rank.title} (المستوى ${rank.level})</strong>
@@ -7396,43 +7741,78 @@ body, .topbar, .side-panel, .journey-stage {
         }
         const btnDelAcc = $('tool-delete-account');
         if (btnDelAcc) {
-          btnDelAcc.addEventListener('click', async () => {
-            if (!window.confirm('هل أنت متأكد من حذف حسابك السحابي ونسختك السحابية نهائياً؟ لا يمكن التراجع عن هذه الخطوة.')) return;
-            try {
-              showToast('جاري حذف الحساب السحابي...');
-              await CloudSync.deleteAccount();
-              refreshAll();
-              showToast('تم حذف الحساب السحابي نهائياً بنجاح');
-            } catch (err) {
-              showToast((err && err.message) || 'تعذّر حذف الحساب — سجّل الدخول مجدداً ثم حاول');
-            }
+          btnDelAcc.addEventListener('click', () => {
+            openAppDialog({
+              title: 'حذف الحساب السحابي نهائياً',
+              message: 'هل أنت متأكد من حذف حسابك السحابي ونسختك المحفوظة على السحابة نهائياً؟ لا يمكن التراجع عن هذه الخطوة (ستبقى بياناتك المحلية على هذا الجهاز كما هي).',
+              confirmLabel: 'نعم، احذف الحساب',
+              cancelLabel: 'إلغاء',
+              danger: true,
+              onConfirm: async () => {
+                try {
+                  showToast('جاري حذف الحساب السحابي...');
+                  await CloudSync.deleteAccount();
+                  refreshAll();
+                  showToast('تم حذف الحساب السحابي نهائياً بنجاح');
+                } catch (err) {
+                  showToast((err && err.message) || 'تعذّر حذف الحساب — سجّل الدخول مجدداً ثم حاول');
+                }
+              }
+            });
           });
         }
       }
       const btnClearLocal = $('tool-clear-local');
       if (btnClearLocal) {
-        btnClearLocal.addEventListener('click', async () => {
-          if (!window.confirm('هل تريد حذف جميع بيانات الحفظ والعادات المحفوظة على هذا الجهاز والبدء من جديد؟')) return;
-          try {
-            localStorage.clear();
-            state = Engine.createInitialState();
-            await saveState({ skipCloud: true });
-            refreshAll();
-            launchOnboarding();
-            showToast('تم مسح البيانات المحلية وإعادة التهيئة');
-          } catch (_) {}
+        btnClearLocal.addEventListener('click', () => {
+          openAppDialog({
+            title: 'مسح بيانات هذا الجهاز',
+            message: 'هل تريد حذف جميع بيانات الحفظ والقراءة والعادات المحفوظة على هذا الجهاز والبدء من جديد؟',
+            confirmLabel: 'نعم، امسح البيانات',
+            cancelLabel: 'إلغاء',
+            danger: true,
+            onConfirm: async () => {
+              try {
+                if (CloudSync && typeof CloudSync.signOut === 'function') CloudSync.signOut();
+                if (Storage && typeof Storage.clearAll === 'function') await Storage.clearAll();
+                try { localStorage.clear(); } catch (_) {}
+                state = Engine.createInitialState();
+                await saveState({ skipCloud: true });
+                refreshAll();
+                launchOnboarding();
+                showToast('تم مسح البيانات المحلية وإعادة التهيئة');
+              } catch (_) {}
+            }
+          });
         });
       }
       const btnPrivacy = $('tool-privacy');
       if (btnPrivacy) {
         btnPrivacy.addEventListener('click', () => {
-          window.alert('سياسة الخصوصية — رفيق التثبيت:\n\n• يعمل التطبيق أوفلاين بالكامل ويحفظ تقدمك محلياً على جهازك.\n• لا توجد إعلانات ولا تتبّع لنشاطك.\n• عند اختيارك تسجيل الدخول بالبريد الإلكتروني، يُستخدم بريدك فقط لحفظ ومزامنة تقدمك في قاعدة بيانات Firebase الخاصة بحسابك وحدك.\n• يمكنك حذف حسابك وبياناتك السحابية نهائياً في أي وقت من قسم الأدوات.');
+          openAppDialog({
+            title: 'سياسة الخصوصية — رفيق التثبيت',
+            bullets: [
+              'يعمل التطبيق أوفلاين بالكامل ويحفظ تقدمك محلياً على جهازك.',
+              'لا توجد إعلانات ولا أي تتبّع لنشاطك أو مشاركة لبياناتك مع أي طرف ثالث.',
+              'عند اختيارك تسجيل الدخول بالبريد الإلكتروني، يُستخدم بريدك فقط لحفظ ومزامنة تقدمك في قاعدة بيانات Firebase الخاصة بحسابك وحدك.',
+              'يمكنك حذف حسابك وبياناتك السحابية أو بيانات جهازك نهائياً في أي وقت من قسم الإعدادات.'
+            ],
+            confirmLabel: 'حسناً'
+          });
         });
       }
       const btnTerms = $('tool-terms');
       if (btnTerms) {
         btnTerms.addEventListener('click', () => {
-          window.alert('شروط الاستخدام وبيانات الناشر:\n\n• تطبيق «رفيق التثبيت» (الإصدار v19.1) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم والعادات اليومية.\n• إشراف وتطوير: أ/ عبدالله حمدي.\n• التطبيق مخصص للاستخدام الشخصي والتعليمي.');
+          openAppDialog({
+            title: 'شروط الاستخدام وبيانات الناشر',
+            bullets: [
+              'تطبيق «رفيق التثبيت» (الإصدار v19.2) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
+              'إشراف وتطوير: أ/ عبدالله حمدي.',
+              'التطبيق مخصص للاستخدام الشخصي والتعليمي.'
+            ],
+            confirmLabel: 'حسناً'
+          });
         });
       }
       host.querySelectorAll('[data-notif-wake]').forEach((b) => b.addEventListener('click', async () => {
@@ -8483,6 +8863,14 @@ body, .topbar, .side-panel, .journey-stage {
         refreshAll();
       });
     });
+    document.querySelectorAll('#mobile-oasis-mode-switch .mo-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mo = btn.getAttribute('data-mo');
+        appJourneyMode = mo === 'reading' ? 'reading' : 'hifz';
+        stageView = 'journey';
+        refreshAll();
+      });
+    });
     window.addEventListener('rafiq:open-cloud-login', () => {
       $('onboarding-modal').classList.remove('open');
       setMobileView('tools');
@@ -8626,7 +9014,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=19.0').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=19.2').catch(function () {});
     }
   </script>
 </body>
