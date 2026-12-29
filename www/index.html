@@ -700,7 +700,7 @@ button, input, select { font-family: inherit; color: inherit; }
 #toast-bar.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
 /* ---------- Narrow / Tablet / Mobile Clean Fit ---------- */
-@media (max-width: 900px) {
+@media (max-width: 839px) {
   .workspace-split {
     grid-template-columns: 1fr;
     grid-template-rows: 46% 54%;
@@ -2809,6 +2809,31 @@ body, .topbar, .side-panel, .journey-stage {
   color: var(--emerald-bright);
 }
 
+
+/* ---------- v20.0 Review Tier Headers & Quick-Rate Button ---------- */
+.rev-tier-head {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--gold-bright);
+  margin: 4px 0 6px;
+  padding: 2px 4px;
+  letter-spacing: 0.01em;
+}
+.rev-act-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.rev-quick-btn {
+  min-height: 34px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--mint) !important;
+  border-color: rgba(52, 211, 153, 0.35) !important;
+}
+
 </style>
 </head>
 <body>
@@ -3446,13 +3471,54 @@ body, .topbar, .side-panel, .journey-stage {
   }
 
 
+  function refreshTodayPlanPreservingDone(next, today) {
+    if (!next.dailyPlan || !next.dailyPlan[today]) return;
+    const prev = next.dailyPlan[today];
+    const doneTasks = Array.isArray(prev.tasks) ? prev.tasks.filter((t) => t.completed) : [];
+    if (!doneTasks.length) {
+      delete next.dailyPlan[today];
+      return;
+    }
+    const rebuilt = buildDailyTasksCore(next, today, 0);
+    const doneKeys = new Set();
+    doneTasks.forEach((t) => {
+      doneKeys.add(`${t.type === 'new' ? 'new' : 'rev'}:${t.surahId}`);
+      if (Array.isArray(t.bundleSurahIds)) {
+        t.bundleSurahIds.forEach((id) => doneKeys.add(`rev:${id}`));
+      }
+    });
+    const remaining = rebuilt.tasks.filter((t) => {
+      const k = `${t.type === 'new' ? 'new' : 'rev'}:${t.surahId}`;
+      if (doneKeys.has(k)) return false;
+      if (Array.isArray(t.bundleSurahIds) && t.bundleSurahIds.some((id) => doneKeys.has(`rev:${id}`))) return false;
+      return true;
+    });
+    next.dailyPlan[today] = {
+      dayRole: rebuilt.dayRole || rebuilt.todayType || 'hifz_review',
+      sheikhStatus: rebuilt.sheikhStatus,
+      headline: rebuilt.headline,
+      tasks: doneTasks.concat(remaining)
+    };
+  }
+
   function updateReviewStrategy(state, strategy, todayKey) {
     const today = todayKey || getLocalDateKey();
     const next = JSON.parse(JSON.stringify(state));
     if (!next.profile) next.profile = {};
     next.profile.reviewStrategy = ['balanced', 'cycle', 'restoration'].includes(strategy) ? strategy : 'balanced';
     next.profile.restorationFocus = next.profile.reviewStrategy === 'restoration';
-    if (next.dailyPlan) delete next.dailyPlan[today];
+    refreshTodayPlanPreservingDone(next, today);
+    next.updatedAt = new Date().toISOString();
+    return next;
+  }
+
+  function updateDailyReviewTarget(state, pages, todayKey) {
+    const today = todayKey || getLocalDateKey();
+    const next = JSON.parse(JSON.stringify(state));
+    if (!next.profile) next.profile = {};
+    const val = Number(pages);
+    next.profile.reviewDailyPages = Number.isFinite(val) && val > 0 ? Math.min(40, Math.max(1, val)) : 0;
+    refreshTodayPlanPreservingDone(next, today);
     next.updatedAt = new Date().toISOString();
     return next;
   }
@@ -3461,6 +3527,7 @@ body, .topbar, .side-panel, .journey-stage {
     const today = todayKey || getLocalDateKey();
     const next = JSON.parse(JSON.stringify(state));
     if (!next.profile) next.profile = {};
+    const prevRole = next.profile.weeklySchedule ? next.profile.weeklySchedule[getDayOfWeek(today)] : null;
     next.profile.weeklySchedule = Object.assign({}, next.profile.weeklySchedule || {}, weeklySchedule || {});
     const shDays = [];
     for (let d = 0; d <= 6; d++) {
@@ -3469,8 +3536,14 @@ body, .topbar, .side-panel, .journey-stage {
     if (shDays.length) {
       next.profile.sheikhDays = shDays;
       next.profile.studyMode = 'sheikh';
+    } else {
+      next.profile.sheikhDays = [];
+      next.profile.studyMode = 'solo';
     }
-    if (next.dailyPlan) delete next.dailyPlan[today];
+    const newRole = next.profile.weeklySchedule[getDayOfWeek(today)];
+    if (prevRole !== newRole) {
+      refreshTodayPlanPreservingDone(next, today);
+    }
     next.updatedAt = new Date().toISOString();
     return next;
   }
@@ -3612,8 +3685,12 @@ body, .topbar, .side-panel, .journey-stage {
               activeSurah.pages,
               Math.max(0.5, Math.round((memorizedAyahs / activeSurah.ayahs) * activeSurah.pages * 10) / 10)
             );
-    } else if (Number.isFinite(Number(config.stoppedPagesInSurah)) && Number(config.stoppedPagesInSurah) >= 0) {
-      memorizedPages = Math.min(activeSurah.pages, Math.max(0, Number(config.stoppedPagesInSurah)));
+    } else if (
+      (config.stoppedPagesInSurah !== undefined && Number.isFinite(Number(config.stoppedPagesInSurah)) && Number(config.stoppedPagesInSurah) >= 0) ||
+      (config.activePagesDone !== undefined && Number.isFinite(Number(config.activePagesDone)) && Number(config.activePagesDone) >= 0)
+    ) {
+      const rawPages = config.stoppedPagesInSurah !== undefined ? Number(config.stoppedPagesInSurah) : Number(config.activePagesDone);
+      memorizedPages = Math.min(activeSurah.pages, Math.max(0, rawPages));
       memorizedAyahs = Math.min(
         activeSurah.ayahs,
         Math.round((memorizedPages / Math.max(1, activeSurah.pages)) * activeSurah.ayahs)
@@ -3820,19 +3897,23 @@ body, .topbar, .side-panel, .journey-stage {
   }
 
 
-  function getDailyReviewPageBudget(dailyMin, isReviewOnlyToday, activeSeasonKey, isSheikhToday) {
+  function getDailyReviewPageBudget(dailyMin, isReviewOnlyToday, activeSeasonKey, isSheikhToday, explicitPages) {
     let base = 5;
-    if (dailyMin <= 12) base = 2;
-    else if (dailyMin <= 18) base = 3;
-    else if (dailyMin <= 30) base = 5;
-    else if (dailyMin <= 50) base = 8;
-    else base = 12;
+    if (Number(explicitPages) > 0) {
+      base = Number(explicitPages);
+    } else {
+      if (dailyMin <= 12) base = 2;
+      else if (dailyMin <= 18) base = 3;
+      else if (dailyMin <= 30) base = 5;
+      else if (dailyMin <= 50) base = 8;
+      else base = 12;
+      if (isReviewOnlyToday && dailyMin > 12) base = Math.round(base * 1.35 * 2) / 2;
+    }
 
-    if (isReviewOnlyToday && dailyMin > 12) base = Math.round(base * 1.35 * 2) / 2;
-    if (isSheikhToday) base = Math.max(2, Math.round(base * 0.65 * 2) / 2);
-    if (activeSeasonKey === 'ramadan') base = Math.round(base * 1.3 * 2) / 2;
+    if (isSheikhToday && !explicitPages) base = Math.max(2, Math.round(base * 0.65 * 2) / 2);
+    if (activeSeasonKey === 'ramadan' && !explicitPages) base = Math.round(base * 1.3 * 2) / 2;
     else if (activeSeasonKey === 'eid_fitr' || activeSeasonKey === 'eid_adha') base = Math.max(1.5, Math.round(base * 0.5 * 2) / 2);
-    else if (activeSeasonKey === 'dhul_hijjah' && dailyMin >= 25) base = Math.round(base * 1.15 * 2) / 2;
+    else if (activeSeasonKey === 'dhul_hijjah' && !explicitPages && dailyMin >= 25) base = Math.round(base * 1.15 * 2) / 2;
     return Math.max(1.5, base);
   }
 
@@ -3873,8 +3954,9 @@ body, .topbar, .side-panel, .journey-stage {
     }
 
     // 1. New Memorization Front (non-Khatim) — auto-advance if activeSurah is already 100% memorized
+    const isCustomJourney = state.profile.journey === 'custom';
     let activeSurah = QuranData.getSurah(state.profile.activeSurahId || 114);
-    if (!isKhatim && activeSurah) {
+    if (!isKhatim && !isCustomJourney && activeSurah) {
       const curRec = state.progress[String(activeSurah.id)];
       if (curRec && (curRec.memorizedAyahs || 0) >= activeSurah.ayahs) {
         const orderedSurahs = state.profile.direction === 'from_baqarah'
@@ -3887,7 +3969,14 @@ body, .topbar, .side-panel, .journey-stage {
         if (nextUnmem) activeSurah = nextUnmem;
       }
     }
-    const allowNewToday = !isKhatim && !isReviewOnlyToday && activeSeason.key !== 'eid_fitr' && activeSeason.key !== 'eid_adha';
+    const allowNewToday =
+      !isKhatim &&
+      !isReviewOnlyToday &&
+      !isSheikhToday &&
+      activeSeason.key !== 'eid_fitr' &&
+      activeSeason.key !== 'eid_adha' &&
+      (!isCustomJourney || (activeSurah && state.progress[String(activeSurah.id)] && (state.progress[String(activeSurah.id)].memorizedAyahs || 0) < activeSurah.ayahs));
+
     if (allowNewToday && activeSurah) {
       const rec = state.progress[String(activeSurah.id)];
       const doneAyahs = rec ? rec.memorizedAyahs || 0 : 0;
@@ -3914,7 +4003,7 @@ body, .topbar, .side-panel, .journey-stage {
         tasks.push({
           id: `new_${activeSurah.id}_${today}`,
           type: 'new',
-          zoneLabel: isSheikhTomorrow ? 'تجهيز لتسميع الغد مع الشيخ' : isSheikhToday ? 'ورد يوم التسميع مع الشيخ' : 'تأسيس وبناء جديد',
+          zoneLabel: isSheikhTomorrow ? 'تجهيز لتسميع الغد مع الشيخ' : 'تأسيس وبناء جديد',
           juz: targetJuz,
           surahId: activeSurah.id,
           surahName: activeSurah.name,
@@ -3931,24 +4020,27 @@ body, .topbar, .side-panel, .journey-stage {
       }
     }
 
-    // 2. Khatim Daily Juz Plan (Active from Day 1, respects dailyJuz = 1, 2, or 5!)
+    // 2. Khatim Daily Juz Plan (Active from Day 1, advances cursorJuz, updates ALL surahs in the Juz, true Juz average!)
     if (isKhatim) {
       const kp = state.khatimPlan || { mode: 'maintain', dailyJuz: 1, cursorJuz: 1 };
       const dailyJuzCount = Math.max(1, Math.min(5, Number(kp.dailyJuz) || 1));
+      const computeJuzAvgRet = (juzNum) => {
+        const jSurahs = QuranData.SURAHS.filter((s) => s.juzStart <= juzNum && s.juzEnd >= juzNum);
+        const rets = jSurahs.map((s) => state.progress[String(s.id)]).filter(Boolean).map((r) => computeRetrievability(r, today, state.pause));
+        return rets.length ? rets.reduce((a, b) => a + b, 0) / rets.length : 0;
+      };
       let targetJuzList = [];
       if (kp.mode === 'restore') {
         const weakJuz = [];
         for (let j = 1; j <= 30; j++) {
-          const jSurahs = QuranData.SURAHS.filter((s) => s.juzStart <= j && s.juzEnd >= j);
-          const rets = jSurahs.map((s) => state.progress[String(s.id)]).filter(Boolean).map((r) => computeRetrievability(r, today, state.pause));
-          const avg = rets.length ? rets.reduce((a, b) => a + b, 0) / rets.length : 0;
+          const avg = computeJuzAvgRet(j);
           if (avg < 0.72) weakJuz.push({ juz: j, avg });
         }
         weakJuz.sort((a, b) => a.juz - b.juz);
         targetJuzList = weakJuz.slice(0, dailyJuzCount + (extraCount || 0)).map((x) => x.juz);
       }
       if (!targetJuzList.length) {
-        const startJuz = kp.cursorJuz || 1;
+        const startJuz = Math.max(1, Math.min(30, Number(kp.cursorJuz) || 1));
         for (let k = 0; k < dailyJuzCount + (extraCount || 0); k++) {
           targetJuzList.push(((startJuz - 1 + k) % 30) + 1);
         }
@@ -3958,19 +4050,21 @@ body, .topbar, .side-panel, .journey-stage {
         const jSurahs = QuranData.SURAHS.filter((s) => s.juzStart <= juzNum && s.juzEnd >= juzNum);
         const leadSurah = jSurahs[0];
         if (!leadSurah) return;
-        const rec = state.progress[String(leadSurah.id)];
-        const ret = rec ? computeRetrievability(rec, today, state.pause) : 0.4;
+        const avgRet = computeJuzAvgRet(juzNum);
         const jCity = QuranData.JUZ_CITIES.find((c) => c.juz === juzNum);
         tasks.push({
           id: `khatim_juz_${juzNum}_${today}`,
           type: kp.mode === 'restore' ? 'revive' : 'review',
+          reviewTier: 'far',
+          khatimJuz: juzNum,
+          bundleSurahIds: jSurahs.map((s) => s.id),
           zoneLabel: kp.mode === 'restore' ? `ترميم الخاتم — الجزء ${juzNum}` : `ورد الختمة اليومي — الجزء ${juzNum}`,
           juz: juzNum,
           surahId: leadSurah.id,
           surahName: `الجزء ${juzNum} (${jCity ? (jCity.cityName || jCity.title || leadSurah.name) : leadSurah.name})`,
-          suggestedPages: 20,
-          detail: `مراجعة الجزء ${juzNum} كاملاً — بدءاً من سورة ${leadSurah.name}`,
-          retrievability: Math.round(ret * 100),
+          suggestedPages: jCity ? jCity.totalPages : 20,
+          detail: `مراجعة الجزء ${juzNum} كاملاً (${jSurahs.length} ${jSurahs.length > 1 ? 'سور' : 'سورة'}) — يُحدَّث ثبات الجزء بالكامل`,
+          retrievability: Math.round(avgRet * 100),
           estMinutes: 20,
           completed: false
         });
@@ -3989,8 +4083,8 @@ body, .topbar, .side-panel, .journey-stage {
       };
     }
 
-    // 3. Restoration / Review Tasks — STRICTLY from memorized surahs, COHESIVE Juz-by-Juz!
-    const candidates = [];
+    // 3. Near Review (الربط القريب) + Far Review / Restoration — STRICTLY within memorized pages!
+    const allMemorized = [];
     Object.keys(state.progress).forEach((key) => {
       const rec = state.progress[key];
       if (!rec || rec.memorizedPages <= 0) return;
@@ -3998,82 +4092,146 @@ body, .topbar, .side-panel, .journey-stage {
       if (!s) return;
       const ret = computeRetrievability(rec, today, state.pause);
       const isDue = rec.nextReview <= today || ret < 0.75;
-      if (isDue) {
-        candidates.push({
-          rec,
-          surah: s,
-          ret,
-          isRuined: ret < 0.44,
-          juz: state.profile.direction === 'from_nas' ? s.juzStart : s.juzEnd
-        });
-      }
+      allMemorized.push({
+        rec,
+        surah: s,
+        ret,
+        isDue,
+        isRuined: ret < 0.44,
+        juz: state.profile.direction === 'from_nas' ? s.juzStart : s.juzEnd
+      });
     });
 
-    const ruinedCount = candidates.filter((c) => c.isRuined).length;
-    const strategy = (state.profile && state.profile.reviewStrategy) || getDefaultReviewStrategy(state.profile && state.profile.journey);
-    const isRestoration = strategy === 'restoration' || Boolean(state.profile.restorationFocus || ruinedCount >= 5);
+    const explicitStrategy = state.profile && state.profile.reviewStrategy;
+    const strategy = explicitStrategy || getDefaultReviewStrategy(state.profile && state.profile.journey);
+    const isRestoration = strategy === 'restoration';
     const dir = (state.profile && state.profile.direction) || 'from_baqarah';
+    const explicitDailyPages = state.profile && Number(state.profile.reviewDailyPages) > 0 ? Number(state.profile.reviewDailyPages) : 0;
+    const pageBudget = getDailyReviewPageBudget(dailyMin, isReviewOnlyToday, activeSeason.key, isSheikhToday, explicitDailyPages) + ((extraCount || 0) * 2.5);
+    const maxReviewCards = (dailyMin <= 12 && !explicitDailyPages ? 1 : (dailyMin >= 45 || explicitDailyPages >= 10 ? 4 : 3)) + (extraCount || 0);
 
-    candidates.sort((a, b) => {
-      const aCont = a.rec.reviewCursorPage && a.rec.reviewCursorPage > a.surah.startPage ? 1 : 0;
-      const bCont = b.rec.reviewCursorPage && b.rec.reviewCursorPage > b.surah.startPage ? 1 : 0;
-      if (aCont !== bCont) return bCont - aCont;
-
-      if (isSheikhTomorrow || isSheikhToday || strategy === 'balanced') {
-        if (a.rec.isNewFront !== b.rec.isNewFront) return a.rec.isNewFront ? -1 : 1;
-      }
-      if (strategy === 'cycle') {
-        if (a.juz !== b.juz) return dir === 'from_baqarah' ? a.juz - b.juz : b.juz - a.juz;
-        return dir === 'from_baqarah' ? a.surah.id - b.surah.id : b.surah.id - a.surah.id;
-      }
-      if (isRestoration) {
-        if (a.isRuined !== b.isRuined) return a.isRuined ? -1 : 1;
-        if (a.juz !== b.juz) return dir === 'from_baqarah' ? a.juz - b.juz : b.juz - a.juz;
-        return dir === 'from_baqarah' ? a.surah.id - b.surah.id : b.surah.id - a.surah.id;
-      }
-      if (Math.abs(a.ret - b.ret) > 0.14) return a.ret - b.ret;
-      if (a.juz !== b.juz) return dir === 'from_baqarah' ? a.juz - b.juz : b.juz - a.juz;
-      return dir === 'from_baqarah' ? a.surah.id - b.surah.id : b.surah.id - a.surah.id;
-    });
-
-    const pageBudget = getDailyReviewPageBudget(dailyMin, isReviewOnlyToday, activeSeason.key, isSheikhToday) + ((extraCount || 0) * 2.5);
-    const maxReviewCards = (dailyMin <= 12 ? 1 : (dailyMin >= 45 ? 3 : 2)) + (extraCount || 0);
-    const pickedSurahs = new Set(tasks.map((t) => t.surahId));
+    const pickedReviewSurahs = new Set();
     let usedPages = 0;
     let revCardsAdded = 0;
 
+    // 3a. Dedicated Near Review (الربط القريب) for active partially-memorized surah (e.g., 5 pages of Al-Baqarah)
+    if (activeSurah) {
+      const actRec = state.progress[String(activeSurah.id)];
+      if (actRec && actRec.memorizedPages >= 1.5) {
+        const memPages = Math.min(activeSurah.pages, Math.max(1, Math.ceil(actRec.memorizedPages)));
+        const memEndPage = Math.min(activeSurah.endPage, activeSurah.startPage + memPages - 1);
+        const nearPages = Math.min(memPages, 5);
+        const nearStart = Math.max(activeSurah.startPage, memEndPage - nearPages + 1);
+        const actRet = computeRetrievability(actRec, today, state.pause);
+        tasks.push({
+          id: `near_${activeSurah.id}_${today}`,
+          type: 'review',
+          reviewTier: 'near',
+          zoneLabel: (isSheikhToday || isSheikhTomorrow) ? 'الربط القريب لتسميع الشيخ' : 'الربط القريب (الماضي القريب)',
+          juz: state.profile.direction === 'from_nas' ? activeSurah.juzStart : activeSurah.juzEnd,
+          surahId: activeSurah.id,
+          segFromPage: nearStart,
+          segToPage: memEndPage,
+          isNearTie: true,
+          surahName: activeSurah.name,
+          suggestedPages: nearPages,
+          detail: memPages < activeSurah.pages
+            ? `ربط آخر ${nearPages} أوجه محفوظة (ص ${nearStart} إلى ص ${memEndPage} من محفوظك)`
+            : `الربط القريب لسورة ${activeSurah.name} (${nearPages} أوجه)`,
+          retrievability: Math.round(actRet * 100),
+          estMinutes: Math.max(4, Math.round(nearPages * 2)),
+          completed: false
+        });
+        pickedReviewSurahs.add(activeSurah.id);
+        usedPages += Math.min(nearPages, Math.max(1, Math.round(pageBudget * 0.35)));
+        revCardsAdded += 1;
+      } else if (allowNewToday) {
+        pickedReviewSurahs.add(activeSurah.id);
+      }
+    }
+
+    // 3b. Build Far Review / Restoration candidates
+    let candidates;
+    if (strategy === 'cycle') {
+      // Strictly sequential Juz-by-Juz / Surah-by-Surah cycle over ALL memorized surahs (never hops between Juzs!)
+      const orderedCycle = allMemorized
+        .filter((c) => !pickedReviewSurahs.has(c.surah.id))
+        .sort((a, b) => (dir === 'from_baqarah' ? a.surah.id - b.surah.id : b.surah.id - a.surah.id));
+      const cursorId = state.profile && Number(state.profile.cycleCursorSurahId);
+      let rotated = orderedCycle;
+      if (cursorId && orderedCycle.length > 1) {
+        const idx = orderedCycle.findIndex((c) => c.surah.id === cursorId);
+        if (idx > 0) {
+          rotated = orderedCycle.slice(idx).concat(orderedCycle.slice(0, idx));
+        }
+      }
+      // Keep any in-progress long surah segment at the very front so it finishes cleanly first
+      const inProg = rotated.filter((c) => c.rec.reviewCursorPage && c.rec.reviewCursorPage > c.surah.startPage);
+      const restCycle = rotated.filter((c) => !(c.rec.reviewCursorPage && c.rec.reviewCursorPage > c.surah.startPage));
+      candidates = inProg.concat(restCycle);
+    } else {
+      candidates = allMemorized.filter((c) => c.isDue && !pickedReviewSurahs.has(c.surah.id));
+      if (candidates.length === 0 && allMemorized.length > 0 && (allMemorized.length >= 3 || isSheikhToday || isReviewOnlyToday)) {
+        candidates = allMemorized.filter((c) => !pickedReviewSurahs.has(c.surah.id));
+      }
+      candidates.sort((a, b) => {
+        const aCont = a.rec.reviewCursorPage && a.rec.reviewCursorPage > a.surah.startPage ? 1 : 0;
+        const bCont = b.rec.reviewCursorPage && b.rec.reviewCursorPage > b.surah.startPage ? 1 : 0;
+        if (aCont !== bCont) return bCont - aCont;
+
+        if (isSheikhTomorrow || isSheikhToday || strategy === 'balanced') {
+          if (a.rec.isNewFront !== b.rec.isNewFront) return a.rec.isNewFront ? -1 : 1;
+        }
+        if (isRestoration) {
+          if (a.isRuined !== b.isRuined) return a.isRuined ? -1 : 1;
+          if (a.juz !== b.juz) return dir === 'from_baqarah' ? a.juz - b.juz : b.juz - a.juz;
+          return dir === 'from_baqarah' ? a.surah.id - b.surah.id : b.surah.id - a.surah.id;
+        }
+        if (Math.abs(a.ret - b.ret) > 0.14) return a.ret - b.ret;
+        if (a.juz !== b.juz) return dir === 'from_baqarah' ? a.juz - b.juz : b.juz - a.juz;
+        return dir === 'from_baqarah' ? a.surah.id - b.surah.id : b.surah.id - a.surah.id;
+      });
+    }
+
     for (let i = 0; i < candidates.length && revCardsAdded < maxReviewCards && (usedPages < pageBudget || revCardsAdded === 0); i++) {
       const c = candidates[i];
-      if (pickedSurahs.has(c.surah.id)) continue;
+      if (pickedReviewSurahs.has(c.surah.id)) continue;
 
       const remainingBudget = Math.max(1.5, Math.round((pageBudget - usedPages) * 2) / 2);
+      const memPagesActual = Math.min(c.surah.pages, Math.max(0.5, Number(c.rec.memorizedPages) || c.surah.pages));
+      const memEndPage = Math.min(c.surah.endPage, c.surah.startPage + Math.max(1, Math.ceil(memPagesActual)) - 1);
+      const isNearFront = Boolean(c.rec.isNewFront);
 
       // CASE 1: Short surahs (< 2 pages, e.g. Juz Amma) -> Bundle consecutive due short surahs in the SAME Juz into ONE balanced card!
       if (c.surah.pages < 2) {
-        const sameJuzShorts = candidates.filter((x) => x.juz === c.juz && x.surah.pages < 2 && !pickedSurahs.has(x.surah.id));
-        sameJuzShorts.sort((x, y) => (dir === 'from_baqarah' ? x.surah.id - y.surah.id : y.surah.id - x.surah.id));
+        const sameJuzShorts = candidates.filter((x) => x.juz === c.juz && x.surah.pages < 2 && !pickedReviewSurahs.has(x.surah.id));
+        if (strategy !== 'cycle') sameJuzShorts.sort((x, y) => (dir === 'from_baqarah' ? x.surah.id - y.surah.id : y.surah.id - x.surah.id));
         const bundle = [];
         let bundlePages = 0;
-        const targetBundlePages = Math.min(Math.max(2, remainingBudget), 4.5);
+        const targetBundlePages = Math.min(Math.max(2, remainingBudget), Math.max(4.5, explicitDailyPages || 4.5));
         for (let k = 0; k < sameJuzShorts.length; k++) {
           const item = sameJuzShorts[k];
           if (bundle.length > 0 && bundlePages + item.surah.pages > targetBundlePages + 0.6) break;
           bundle.push(item);
           bundlePages += item.surah.pages;
         }
-        bundle.forEach((b) => pickedSurahs.add(b.surah.id));
+        bundle.forEach((b) => pickedReviewSurahs.add(b.surah.id));
         const bPages = Math.max(0.5, Math.round(bundlePages * 10) / 10);
         const avgRet = Math.round((bundle.reduce((acc, b) => acc + b.ret, 0) / bundle.length) * 100);
         const firstS = bundle[0].surah;
         const lastS = bundle[bundle.length - 1].surah;
         const bundleIds = bundle.map((b) => b.surah.id);
         const isMulti = bundle.length > 1;
+        const anyNear = bundle.some((b) => b.rec.isNewFront);
         tasks.push({
           id: `rev_bundle_${firstS.id}_${lastS.id}_${today}`,
           type: bundle.some((b) => b.isRuined) ? 'revive' : 'review',
-          zoneLabel: bundle.some((b) => b.isRuined)
-            ? `حزمة ترميم الجزء ${c.juz}`
-            : (strategy === 'cycle' ? `دورة مراجعة الجزء ${c.juz}` : `حزمة تثبيت الجزء ${c.juz}`),
+          reviewTier: anyNear ? 'near' : 'far',
+          zoneLabel: anyNear
+            ? 'الربط القريب (حزمة متكافئة)'
+            : (bundle.some((b) => b.isRuined)
+              ? `حزمة ترميم الجزء ${c.juz}`
+              : (strategy === 'cycle' ? `دورة مراجعة الجزء ${c.juz}` : `حزمة تثبيت الجزء ${c.juz}`)),
           juz: c.juz,
           surahId: firstS.id,
           bundleSurahIds: bundleIds,
@@ -4091,33 +4249,36 @@ body, .topbar, .side-panel, .journey-stage {
         continue;
       }
 
-      pickedSurahs.add(c.surah.id);
+      pickedReviewSurahs.add(c.surah.id);
 
-      // CASE 2: Long surahs (> 6 pages, e.g. Al-Baqarah, Al-Imran, Al-A'raf) -> Sequential budget-sized segment with saved cursor!
-      if (c.surah.pages > 6) {
-        const segSize = Math.max(2, Math.min(Math.round(remainingBudget), 5));
-        const totalSegs = Math.max(2, Math.ceil(c.surah.pages / segSize));
-        const curStart = (c.rec.reviewCursorPage && c.rec.reviewCursorPage >= c.surah.startPage && c.rec.reviewCursorPage <= c.surah.endPage)
+      // CASE 2: Long memorized portion (> 6 memorized pages) -> Sequential budget-sized segment STRICTLY within memorized pages!
+      if (memPagesActual > 6) {
+        const nominalSeg = Math.max(2, Math.min(Math.round(pageBudget), explicitDailyPages ? Math.min(10, Math.round(explicitDailyPages)) : 5));
+        const segSize = Math.max(2, Math.min(Math.round(remainingBudget), nominalSeg));
+        const totalSegs = Math.max(2, Math.ceil(memPagesActual / nominalSeg));
+        const curStart = (c.rec.reviewCursorPage && c.rec.reviewCursorPage >= c.surah.startPage && c.rec.reviewCursorPage <= memEndPage)
           ? c.rec.reviewCursorPage
           : c.surah.startPage;
-        const segEnd = Math.min(c.surah.endPage, curStart + segSize - 1);
+        const segEnd = Math.min(memEndPage, curStart + segSize - 1);
         const segIdx = Math.min(totalSegs, Math.floor((curStart - c.surah.startPage) / segSize) + 1);
         const segPages = segEnd - curStart + 1;
         tasks.push({
           id: `rev_${c.surah.id}_p${curStart}_${today}`,
           type: c.isRuined ? 'revive' : 'review',
-          zoneLabel: c.rec.isNewFront
+          reviewTier: isNearFront ? 'near' : 'far',
+          zoneLabel: isNearFront
             ? 'الربط القريب (مقطع متسلسل)'
             : (c.isRuined ? `ترميم سورة ${c.surah.name} بالتدرج` : `مقطع مراجعة متكافئ`),
           juz: c.juz,
           surahId: c.surah.id,
           segFromPage: curStart,
           segToPage: segEnd,
+          segMemEndPage: memEndPage,
           segIndex: segIdx,
           segTotal: totalSegs,
           surahName: `${c.surah.name} (المقطع ${segIdx}/${totalSegs})`,
           suggestedPages: segPages,
-          detail: `سورة ${c.surah.name} • ص ${curStart} إلى ص ${segEnd} (${segPages} أوجه — ينتقل تلقائياً للمقطع التالي)`,
+          detail: `سورة ${c.surah.name} • ص ${curStart} إلى ص ${segEnd} (${segPages} أوجه من محفوظك)`,
           retrievability: Math.round(c.ret * 100),
           estMinutes: Math.max(5, Math.round(segPages * 2.5)),
           completed: false
@@ -4127,23 +4288,27 @@ body, .topbar, .side-panel, .journey-stage {
         continue;
       }
 
-      // CASE 3: Medium surahs (2..6 pages) -> Whole cohesive surah card
+      // CASE 3: Medium surahs (or partial memorized portion <= 6 pages) -> Whole memorized portion card
+      const isPartial = memPagesActual < c.surah.pages - 0.1;
       tasks.push({
         id: `rev_${c.surah.id}_${today}`,
         type: c.isRuined ? 'revive' : 'review',
-        zoneLabel: (isSheikhToday || isSheikhTomorrow) && c.rec.isNewFront
+        reviewTier: isNearFront ? 'near' : 'far',
+        zoneLabel: (isSheikhToday || isSheikhTomorrow) && isNearFront
           ? 'الربط القريب لتسميع الشيخ'
-          : (c.rec.isNewFront ? 'الربط القريب' : (c.isRuined ? `ترميم الجزء ${c.juz}` : 'ريّ وتثبيت')),
+          : (isNearFront ? 'الربط القريب' : (c.isRuined ? `ترميم الجزء ${c.juz}` : 'ريّ وتثبيت')),
         juz: c.juz,
         surahId: c.surah.id,
         surahName: c.surah.name,
-        suggestedPages: c.surah.pages,
-        detail: `سورة ${c.surah.name} كاملة (${c.surah.pages} أوجه)`,
+        suggestedPages: Math.round(memPagesActual * 10) / 10,
+        detail: isPartial
+          ? `المحفوظ من سورة ${c.surah.name} فقط (ص ${c.surah.startPage} إلى ص ${memEndPage} • ${Math.round(memPagesActual * 10) / 10} وجه)`
+          : `سورة ${c.surah.name} كاملة (${c.surah.pages} أوجه)`,
         retrievability: Math.round(c.ret * 100),
-        estMinutes: Math.max(5, Math.round(c.surah.pages * 2.5)),
+        estMinutes: Math.max(5, Math.round(memPagesActual * 2.5)),
         completed: false
       });
-      usedPages += c.surah.pages;
+      usedPages += memPagesActual;
       revCardsAdded += 1;
     }
 
@@ -4286,9 +4451,20 @@ body, .topbar, .side-panel, .journey-stage {
     const today = todayKey || getLocalDateKey();
     const next = JSON.parse(JSON.stringify(state));
     const plan = ensureDailyPlanSnapshot(next, today);
-    const existingIds = new Set(plan.tasks.map((t) => Number(t.surahId)));
+    const existingIds = new Set();
+    plan.tasks.forEach((t) => {
+      if (t.type !== 'new') {
+        existingIds.add(Number(t.surahId));
+        if (Array.isArray(t.bundleSurahIds)) t.bundleSurahIds.forEach((id) => existingIds.add(Number(id)));
+      }
+    });
     const expanded = buildDailyTasksCore(next, today, plan.tasks.length + 2);
-    const candidate = expanded.tasks.find((t) => t.type !== 'new' && !existingIds.has(Number(t.surahId)));
+    const candidate = expanded.tasks.find((t) => {
+      if (t.type === 'new') return false;
+      if (existingIds.has(Number(t.surahId))) return false;
+      if (Array.isArray(t.bundleSurahIds) && t.bundleSurahIds.some((id) => existingIds.has(Number(id)))) return false;
+      return true;
+    });
     if (candidate) {
       plan.tasks.push(candidate);
       return { state: next, added: candidate };
@@ -4392,7 +4568,7 @@ body, .topbar, .side-panel, .journey-stage {
       existing.nextReview = addDays(today, mistakes >= 3 ? 1 : 2);
       existing.stability = Math.max(1.5, mistakes >= 3 ? 1.5 : existing.stability || 2);
       existing.reps = (existing.reps || 0) + 1;
-      existing.isNewFront = !isComplete;
+      existing.isNewFront = !isComplete || (existing.reps || 0) < 3;
       if (Number.isFinite(ayahFrom) && Number.isFinite(ayahTo) && ayahTo > 0) {
         existing.ayahRangesLogged = existing.ayahRangesLogged || [];
         existing.ayahRangesLogged.push({ from: ayahFrom, to: ayahTo, date: today });
@@ -4410,7 +4586,7 @@ body, .topbar, .side-panel, .journey-stage {
         lapses: 0,
         lastReview: today,
         nextReview: addDays(today, 1),
-        isNewFront: !isComplete,
+        isNewFront: true,
         ayahRangesLogged:
           Number.isFinite(ayahFrom) && Number.isFinite(ayahTo) && ayahTo > 0
             ? [{ from: ayahFrom, to: ayahTo, date: today }]
@@ -4451,7 +4627,7 @@ body, .topbar, .side-panel, .journey-stage {
     });
     next.history = next.history.slice(0, 40);
 
-    const earnedNew = Math.max(15, Math.round((typeof addedPages !== 'undefined' ? addedPages : 1) * 25));
+    const earnedNew = Math.max(15, Math.round((Number.isFinite(pagesAdded) ? pagesAdded : 1) * 25));
     next.points = (next.points || 0) + earnedNew;
     markDailyTaskDone(next, today, 'new', surah.id);
     return {
@@ -4491,27 +4667,66 @@ body, .topbar, .side-panel, .journey-stage {
     // CRITICAL: Lock today's dailyPlan snapshot BEFORE updating progress so reviewed surah gets ✓ and NEVER gets replaced!
     ensureDailyPlanSnapshot(next, today);
     const prevRet = computeRetrievability(existing, today, state.pause);
-    const bundleIds = Array.isArray(payload.bundleSurahIds) && payload.bundleSurahIds.length > 1
+    const khatimJuz = Number(payload.khatimJuz) || (next.profile && next.profile.journey === 'khatim' && Number(payload.juz) ? Number(payload.juz) : 0);
+    let bundleIds = Array.isArray(payload.bundleSurahIds) && payload.bundleSurahIds.length > 1
       ? payload.bundleSurahIds.map(Number)
       : null;
-    if (bundleIds) {
+    if (!bundleIds && khatimJuz >= 1 && khatimJuz <= 30 && next.profile && next.profile.journey === 'khatim') {
+      bundleIds = QuranData.SURAHS.filter((s) => s.juzStart <= khatimJuz && s.juzEnd >= khatimJuz).map((s) => s.id);
+    }
+
+    const memEndPage = Math.min(surah.endPage, surah.startPage + Math.max(1, Math.ceil(next.progress[key].memorizedPages || surah.pages)) - 1);
+    const isPartialSegment = !payload.isNearTie && payload.segToPage && Number(payload.segToPage) < memEndPage;
+
+    if (bundleIds && bundleIds.length > 0) {
       bundleIds.forEach((bid) => {
         const bRec = next.progress[String(bid)];
         if (bRec && bRec.memorizedPages > 0) {
           next.progress[String(bid)] = applyFsrsReview(bRec, rating, today);
         }
       });
-    } else if (payload.segToPage && Number(payload.segToPage) < surah.endPage) {
-      const nextCursor = Number(payload.segToPage) + 1;
-      next.progress[key] = Object.assign({}, next.progress[key], {
-        lastReview: today,
-        nextReview: addDays(today, 1),
-        reviewCursorPage: nextCursor,
-        reps: (next.progress[key].reps || 0) + 1
-      });
+      if (khatimJuz >= 1 && khatimJuz <= 30 && next.khatimPlan) {
+        next.khatimPlan.cursorJuz = (khatimJuz % 30) + 1;
+      }
+    } else if (isPartialSegment) {
+      if (rating === 1) {
+        // High mistakes: keep cursor on the SAME segment tomorrow so the user reinforces it!
+        next.progress[key] = Object.assign({}, next.progress[key], {
+          lapses: (next.progress[key].lapses || 0) + 1,
+          difficulty: Math.min(10, Math.round(((next.progress[key].difficulty || 5) + 0.8) * 10) / 10),
+          nextReview: addDays(today, 1),
+          reviewCursorPage: Number(payload.segFromPage) || next.progress[key].reviewCursorPage || surah.startPage
+        });
+      } else {
+        const nextCursor = Number(payload.segToPage) + 1;
+        next.progress[key] = Object.assign({}, next.progress[key], {
+          nextReview: addDays(today, 1),
+          reviewCursorPage: nextCursor,
+          reps: (next.progress[key].reps || 0) + 1
+        });
+      }
     } else {
       next.progress[key] = applyFsrsReview(next.progress[key], rating, today);
-      next.progress[key].reviewCursorPage = null;
+      if (!payload.isNearTie) next.progress[key].reviewCursorPage = null;
+      if (khatimJuz >= 1 && khatimJuz <= 30 && next.khatimPlan) {
+        next.khatimPlan.cursorJuz = (khatimJuz % 30) + 1;
+      }
+    }
+    if (!isPartialSegment && !payload.isNearTie && next.profile && next.profile.journey !== 'khatim') {
+      const dirCycle = next.profile.direction || 'from_baqarah';
+      const memIds = Object.keys(next.progress)
+        .filter((k) => next.progress[k] && next.progress[k].memorizedPages > 0)
+        .map(Number)
+        .sort((a, b) => (dirCycle === 'from_baqarah' ? a - b : b - a));
+      if (memIds.length > 1) {
+        const lastReviewedId = bundleIds && bundleIds.length
+          ? (dirCycle === 'from_baqarah' ? Math.max(...bundleIds) : Math.min(...bundleIds))
+          : surah.id;
+        const pos = memIds.indexOf(lastReviewedId);
+        if (pos >= 0) {
+          next.profile.cycleCursorSurahId = memIds[(pos + 1) % memIds.length];
+        }
+      }
     }
     markDailyTaskDone(next, today, 'rev', surah.id);
     next.updatedAt = new Date().toISOString();
@@ -4874,30 +5089,46 @@ body, .topbar, .side-panel, .journey-stage {
     const dailyJuz = [1, 2, 5].includes(Number(opts && opts.dailyJuz)) ? Number(opts.dailyJuz) : 1;
     const strongList = Array.isArray(opts && opts.strongJuzList) ? opts.strongJuzList.map(Number) : [];
     const strongSet = new Set(strongList);
-    const next = applyOnboardingProfile(state, {
-      journey: 'khatim',
-      direction: 'from_baqarah',
-      healthPreset: mode === 'restore' ? 'restoration' : 'strong',
-      dailyMinutes: dailyJuz >= 5 ? 90 : (dailyJuz === 2 ? 50 : 30),
-      studyMode: (state.profile && state.profile.studyMode) || 'solo',
-      preferredUnit: 'hizb'
-    }, today);
+    const prevKp = (state && state.khatimPlan) || {};
+    const startJuz = Math.max(1, Math.min(30, Number((opts && opts.startJuz) || prevKp.cursorJuz || 1)));
+    const alreadyKhatimWithProgress =
+      state && state.profile && state.profile.journey === 'khatim' &&
+      state.progress && Object.keys(state.progress).length >= 114 &&
+      !(opts && opts.resetProgress);
+
+    let next;
+    if (alreadyKhatimWithProgress) {
+      next = JSON.parse(JSON.stringify(state));
+      next.profile.dailyMinutes = dailyJuz >= 5 ? 90 : (dailyJuz === 2 ? 50 : 30);
+      refreshTodayPlanPreservingDone(next, today);
+    } else {
+      next = applyOnboardingProfile(state, {
+        journey: 'khatim',
+        direction: 'from_baqarah',
+        healthPreset: mode === 'restore' ? 'restoration' : 'strong',
+        dailyMinutes: dailyJuz >= 5 ? 90 : (dailyJuz === 2 ? 50 : 30),
+        studyMode: (state.profile && state.profile.studyMode) || 'solo',
+        preferredUnit: 'hizb'
+      }, today);
+    }
     next.khatimPlan = {
       active: true,
       mode,
       dailyJuz,
+      cursorJuz: startJuz,
       strongJuzList: Array.from(strongSet).sort((a, b) => a - b)
     };
     if (mode === 'restore' && strongSet.size > 0) {
       QuranData.SURAHS.forEach((s) => {
         if (strongSet.has(s.juzStart) && next.progress[String(s.id)]) {
           next.progress[String(s.id)].stability = 18;
-          next.progress[String(s.id)].reps = 4;
+          next.progress[String(s.id)].reps = Math.max(4, next.progress[String(s.id)].reps || 0);
           next.progress[String(s.id)].lastReview = addDays(today, -2);
           next.progress[String(s.id)].nextReview = addDays(today, 14);
         }
       });
     }
+    next.updatedAt = new Date().toISOString();
     return next;
   }
 
@@ -5289,6 +5520,7 @@ body, .topbar, .side-panel, .journey-stage {
     buildDefaultWeeklySchedule,
     updateWeeklySchedule,
     updateReviewStrategy,
+    updateDailyReviewTarget,
     getDailyReviewPageBudget,
     activateLightDayMode,
     resolveAdaptiveMood
@@ -5382,13 +5614,13 @@ body, .topbar, .side-panel, .journey-stage {
     const quietStart = Math.max(20, Math.min(23, Number(cfg.quietStartHour) || 22));
 
     // Pause Mode or Rest Day -> zero-guilt silence
-    if (state.pauseMode && state.pauseMode.active) {
+    if ((state.pause && state.pause.active) || (state.pauseMode && state.pauseMode.active)) {
       return { suppressed: true, reason: 'وضع الإجازة مفعّل — الإشعارات متوقفة بهدوء', items: [] };
     }
     const daily = Engine.generateDailyMission ? Engine.generateDailyMission(state, dateKey) : null;
     const weekly = profile.weeklySchedule || {};
     const dayRole = (daily && (daily.dayRole || daily.todayType)) || weekly[now.getDay()] || 'hifz_review';
-    if (dayRole === 'rest' || (daily && daily.isRestDay)) {
+    if (dayRole === 'rest' || (daily && (daily.restDay || daily.isRestDay))) {
       return { suppressed: true, reason: 'اليوم يوم راحة في جدولك — لا إشعارات مزعجة اليوم 🌿', items: [] };
     }
 
@@ -5399,7 +5631,7 @@ body, .topbar, .side-panel, .journey-stage {
     const customHabits = ((state.habits && state.habits.items) || []).filter((h) =>
       Engine.isHabitScheduledOn ? Engine.isHabitScheduledOn(h, dateKey) : true
     );
-    const doneCustomMap = (state.habits && state.habits.logs && state.habits.logs[dateKey]) || {};
+    const doneCustomMap = (state.habits && state.habits.log && state.habits.log[dateKey]) || {};
     const hasPendingHabits =
       autoHabits.some((a) => !a.done) ||
       customHabits.some((h) => !doneCustomMap[h.id]);
@@ -5480,8 +5712,9 @@ body, .topbar, .side-panel, .journey-stage {
     }
 
     // Priority E: Reading Ward (if enabled & not logged today)
-    const readDone = Boolean(state.reading && state.reading.logs && state.reading.logs[dateKey]);
-    if (state.reading && state.reading.enabled && !readDone) {
+    const readPagesToday = Number((state.reading && state.reading.log && state.reading.log[dateKey] && state.reading.log[dateKey].pages) || 0);
+    const readDone = readPagesToday > 0;
+    if (state.reading && (state.reading.configured || state.reading.enabled) && !readDone) {
       candidates.push({
         id: 'daily_reading',
         weight: 55,
@@ -5845,7 +6078,7 @@ body, .topbar, .side-panel, .journey-stage {
     if (c.includes('TOO_MANY_ATTEMPTS')) return 'محاولات كثيرة متتالية — انتظر قليلاً ثم أعد المحاولة.';
     if (c.includes('USER_DISABLED')) return 'تم إيقاف هذا الحساب.';
     if (c.includes('PERMISSION_DENIED')) return 'انتهت جلسة الأمان — يرجى تسجيل الدخول مرة أخرى.';
-    if (c.includes('OFFLINE') || c.includes('NETWORK')) return 'لا يوجد اتصال بالإنترنت حالياً — تم حفظ تقدمك محلياً وسيتمت المزامنة تلقائياً عند عودة النت.';
+    if (c.includes('OFFLINE') || c.includes('NETWORK')) return 'لا يوجد اتصال بالإنترنت حالياً — تم حفظ تقدمك محلياً وستتم المزامنة تلقائياً عند عودة النت.';
     return 'تعذّر الاتصال بالسحابة حالياً — تقدمك محفوظ بأمان على جهازك.';
   }
 
@@ -6071,7 +6304,7 @@ body, .topbar, .side-panel, .journey-stage {
             payload: { stringValue: payloadStr },
             updatedAt: { stringValue: nowIso },
             email: { stringValue: s.email || '' },
-            appVersion: { stringValue: '18.5' }
+            appVersion: { stringValue: '20.1' }
           }
         })
       });
@@ -6145,6 +6378,8 @@ body, .topbar, .side-panel, .journey-stage {
       const s = loadSession();
       if (s && s.pendingSync && latestPendingState) {
         scheduleAutoSync(latestPendingState);
+      } else if (s) {
+        window.dispatchEvent(new CustomEvent('rafiq:online-sync'));
       }
     });
   }
@@ -7245,6 +7480,14 @@ body, .topbar, .side-panel, .journey-stage {
   const Storage = root.StorageAdapter || { loadState: async () => null, saveState: async () => {} };
   const Icons = root.OasisIcons;
   const Journey = root.OasisJourneyMap;
+  function escapeHtml(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
 
   const MOODS = [
     { id: 'auto', label: 'تلقائي ✦', icon: 'sun' },
@@ -8117,7 +8360,7 @@ body, .topbar, .side-panel, .journey-stage {
         <div class="hab-matrix-row">
           <div class="hab-row-info">
             <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-              <strong class="hab-row-title">${it.title}</strong>
+              <strong class="hab-row-title">${escapeHtml(it.title)}</strong>
               <span class="hab-tag-days">${formatHabitDaysBadge(it.days)}</span>
               <button type="button" class="hab-mini-act" data-edit-hdays="${it.id}" title="تحديد أيام هذه العادة">أيام</button>
               ${orderBtns}
@@ -8133,7 +8376,7 @@ body, .topbar, .side-panel, .journey-stage {
               if (!sched) {
                 return `<div class="hab-cell is-off ${isT ? 'is-today' : ''}" title="غير مجدولة في هذا اليوم">${dLbl}<span class="hab-cell-mark">—</span></div>`;
               }
-              return `<button type="button" class="hab-cell ${done ? 'is-done' : ''} ${isT ? 'is-today' : ''}" data-hid="${it.id}" data-hdate="${d.date}" title="${it.title} (${d.label}) — اضغط للتعليم أو التراجع">${dLbl}<span class="hab-cell-mark">${done ? Icons.check(13) : ''}</span></button>`;
+              return `<button type="button" class="hab-cell ${done ? 'is-done' : ''} ${isT ? 'is-today' : ''}" data-hid="${it.id}" data-hdate="${d.date}" title="${escapeHtml(it.title)} (${d.label}) — اضغط للتعليم أو التراجع">${dLbl}<span class="hab-cell-mark">${done ? Icons.check(13) : ''}</span></button>`;
             }).join('')}
           </div>
           ${isEditing ? `
@@ -8217,10 +8460,10 @@ body, .topbar, .side-panel, .journey-stage {
       return `
         <div class="hab-m-card ${done ? 'is-done' : ''} ${!sched ? 'is-off-day' : ''}">
           ${sched
-            ? `<button type="button" class="hab-m-check ${done ? 'is-done' : ''}" data-hid="${it.id}" data-hdate="${selDate}" aria-label="${it.title}">${done ? Icons.check(18) : ''}</button>`
+            ? `<button type="button" class="hab-m-check ${done ? 'is-done' : ''}" data-hid="${it.id}" data-hdate="${selDate}" aria-label="${escapeHtml(it.title)}">${done ? Icons.check(18) : ''}</button>`
             : `<div class="hab-m-check is-off" aria-hidden="true">—</div>`}
           <div class="hab-m-body">
-            <div class="hab-m-title">${it.title}</div>
+            <div class="hab-m-title">${escapeHtml(it.title)}</div>
             <div class="hab-m-meta">
               <span>${sched ? formatHabitDaysBadge(it.days) : 'غير مجدولة اليوم'}</span>
               ${buildMiniDots(false, it.id, it)}
@@ -8748,21 +8991,44 @@ body, .topbar, .side-panel, .journey-stage {
           <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:8px;">
             <div class="card-title" style="margin:0;">${Icons.dome(16)} ورد المراجعة والترميم (${revTasks.filter((x) => x.completed).length}/${revTasks.length})</div>
           </div>
-          ${revTasks.length ? revTasks.map((item) => `
-            <div class="surah-item ${item.completed ? 'is-mastered' : ''}">
-              <div style="flex:1;min-width:0;">
-                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
-                  <strong style="font-size:13px;">${(item.surahName.startsWith('الجزء') || item.surahName.startsWith('من ')) ? item.surahName : `سورة ${item.surahName}`}</strong>
-                  ${item.completed ? `<span class="done-badge">${Icons.check(11)} تم ${item.retrievability || 100}%</span>` : `<span class="sheet-sub" style="font-weight:700;">ثبات ${item.retrievability || 0}%</span>`}
+          ${(() => {
+            if (!revTasks.length) return `<div class="sheet-sub">لا توجد مراجعات مستحقة اليوم — انقر أي محطة على خريطة الرحلة لمراجعتها.</div>`;
+            const nearItems = revTasks.filter((x) => x.reviewTier === 'near' || x.isNearTie);
+            const farItems = revTasks.filter((x) => !(x.reviewTier === 'near' || x.isNearTie));
+            const renderRevItem = (item) => {
+              const rIdx = revTasks.indexOf(item);
+              const displayTitle = (item.surahName.startsWith('الجزء') || item.surahName.startsWith('من ')) ? item.surahName : `سورة ${item.surahName}`;
+              return `
+                <div class="surah-item ${item.completed ? 'is-mastered' : ''}">
+                  <div style="flex:1;min-width:0;">
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                      <strong style="font-size:13px;">${displayTitle}</strong>
+                      ${item.completed
+                        ? `<span style="display:inline-flex;align-items:center;gap:5px;"><span class="done-badge">${Icons.check(11)} تم ${item.retrievability || 100}%</span>${lastUndoSnapshot ? `<button type="button" class="hab-mini-act" data-inline-undo="1">تراجع ↶</button>` : ''}</span>`
+                        : `<span class="sheet-sub" style="font-weight:700;">ثبات ${item.retrievability || 0}%</span>`}
+                    </div>
+                    <div class="sheet-sub">الجزء ${item.juz} • ${item.zoneLabel || 'مراجعة'}${item.suggestedPages ? ` • ${item.suggestedPages} وجه` : ''}</div>
+                    ${item.detail && (item.bundleSurahIds || item.segFromPage || item.khatimJuz) ? `<div class="sheet-sub" style="font-size:11px;color:var(--gold-bright);margin-top:2px;">${item.detail}</div>` : ''}
+                  </div>
+                  <div class="rev-act-group">
+                    ${!item.completed ? `<button type="button" class="btn-secondary rev-quick-btn" data-quick-rev="${rIdx}" title="تقييم سريع بدون مؤقت">تم ✓</button>` : ''}
+                    <button type="button" class="${item.completed ? 'btn-secondary' : 'btn-primary'}" style="min-height:34px;padding:0 11px;font-size:12px;" data-rev-surah="${item.surahId}" data-rev-idx="${rIdx}">
+                      ${item.completed ? 'إعادة' : 'تسميع'}
+                    </button>
+                  </div>
                 </div>
-                <div class="sheet-sub">الجزء ${item.juz} • ${item.zoneLabel || 'مراجعة'}${item.suggestedPages ? ` • ${item.suggestedPages} وجه` : ''}</div>
-                ${item.detail && (item.bundleSurahIds || item.segFromPage) ? `<div class="sheet-sub" style="font-size:11px;color:var(--gold-bright);margin-top:2px;">${item.detail}</div>` : ''}
-              </div>
-              <button type="button" class="${item.completed ? 'btn-secondary' : 'btn-primary'}" style="min-height:34px;padding:0 12px;font-size:12px;" data-rev-surah="${item.surahId}" data-rev-idx="${revTasks.indexOf(item)}">
-                ${item.completed ? 'إعادة' : 'تسميع'}
-              </button>
-            </div>
-          `).join('') : `<div class="sheet-sub">لا توجد مراجعات مستحقة اليوم — انقر أي محطة على خريطة الرحلة لمراجعتها.</div>`}
+              `;
+            };
+            if (nearItems.length && farItems.length) {
+              return `
+                <div class="rev-tier-head">✦ الربط القريب (الماضي القريب)</div>
+                ${nearItems.map(renderRevItem).join('')}
+                <div class="rev-tier-head" style="margin-top:8px;">◈ المراجعة البعيدة والترميم</div>
+                ${farItems.map(renderRevItem).join('')}
+              `;
+            }
+            return revTasks.map(renderRevItem).join('');
+          })()}
         </div>
       `;
 
@@ -8773,6 +9039,13 @@ body, .topbar, .side-panel, .journey-stage {
           const rIdx = Number(b.getAttribute('data-rev-idx'));
           const hint = Number.isFinite(rIdx) && revTasks[rIdx] ? revTasks[rIdx] : null;
           openForestSession('review', Number(b.getAttribute('data-rev-surah')), hint);
+        });
+      });
+      host.querySelectorAll('[data-quick-rev]').forEach((b) => {
+        b.addEventListener('click', () => {
+          const rIdx = Number(b.getAttribute('data-quick-rev'));
+          const hint = Number.isFinite(rIdx) && revTasks[rIdx] ? revTasks[rIdx] : null;
+          if (hint) openQuickReviewModal(hint);
         });
       });
       const btnExtra = $('btn-add-extra-rev');
@@ -8830,7 +9103,7 @@ body, .topbar, .side-panel, .journey-stage {
                 <tr>
                   <td>
                     <div style="display:flex;align-items:center;justify-content:space-between;gap:4px;">
-                      <span>${it.title}</span>
+                      <span>${escapeHtml(it.title)}</span>
                       <button type="button" class="habit-del-btn" title="حذف العادة" data-del-habit="${it.id}">✕</button>
                     </div>
                   </td>
@@ -9037,15 +9310,33 @@ body, .topbar, .side-panel, .journey-stage {
         </div>
 
         <div class="card">
-          <div class="card-title">${Icons.compass(15)} استراتيجية المراجعة اليومية</div>
-          <div class="sheet-sub" style="margin-bottom:8px;">تُجمَّع السور القصيرة وتُقسَّم السور الطويلة تلقائياً حسب وقتك في كل الاستراتيجيات:</div>
-          <div class="pill-row">
-            ${[
-              { k: 'balanced', t: 'الربط + التثبيت الذكي' },
-              { k: 'cycle', t: 'الدورة المنتظمة' },
-              { k: 'restoration', t: 'الترميم الهادئ (جزء بجزء)' }
-            ].map((o) => `<button type="button" class="pill-btn ${((state.profile && state.profile.reviewStrategy) || 'balanced') === o.k ? 'active' : ''}" data-rev-strat="${o.k}">${o.t}</button>`).join('')}
-          </div>
+          <div class="card-title">${Icons.compass(15)} خطة ومقدار المراجعة اليومية</div>
+          ${state.profile && state.profile.journey === 'khatim' ? `
+            <div class="sheet-sub" style="margin-bottom:8px;">
+              أنت على مسار الخاتم: <strong>${(state.khatimPlan && state.khatimPlan.dailyJuz) || 1} جزء يومياً</strong> • المحطة القادمة: <strong>الجزء ${(state.khatimPlan && state.khatimPlan.cursorJuz) || 1}</strong>.
+            </div>
+            <button type="button" id="btn-khatim-inline-edit" class="btn-secondary" style="width:100%;">تعديل وتيرة الخاتم وجزء البداية</button>
+          ` : `
+            <div class="sheet-sub" style="margin-bottom:6px;">مقدار المراجعة اليومي (يتعدل فوراً دون مسح تقدمك):</div>
+            <div class="pill-row" style="margin-bottom:10px;">
+              ${[
+                { p: 0, t: 'تلقائي' },
+                { p: 2, t: 'وجهان' },
+                { p: 2.5, t: 'ربع حزب' },
+                { p: 5, t: 'نصف حزب' },
+                { p: 10, t: 'حزب (١٠)' },
+                { p: 20, t: 'جزء (٢٠)' }
+              ].map((o) => `<button type="button" class="pill-btn ${(Number(state.profile && state.profile.reviewDailyPages) || 0) === o.p ? 'active' : ''}" data-rev-pages="${o.p}">${o.t}</button>`).join('')}
+            </div>
+            <div class="sheet-sub" style="margin-bottom:6px;">استراتيجية اختيار السور (تُحترم بدقة بدون تجاوز تلقائي):</div>
+            <div class="pill-row">
+              ${[
+                { k: 'balanced', t: 'الربط + التثبيت الذكي' },
+                { k: 'cycle', t: 'الدورة المنتظمة' },
+                { k: 'restoration', t: 'الترميم الهادئ (جزء بجزء)' }
+              ].map((o) => `<button type="button" class="pill-btn ${((state.profile && state.profile.reviewStrategy) || 'balanced') === o.k ? 'active' : ''}" data-rev-strat="${o.k}">${o.t}</button>`).join('')}
+            </div>
+          `}
         </div>
 
         ${(() => {
@@ -9059,7 +9350,7 @@ body, .topbar, .side-panel, .journey-stage {
             : `<div class="notif-queue-list">${plan.items.map((it) => `
                 <div class="notif-queue-item">
                   <div>
-                    <strong>${it.title}</strong>
+                    <strong>${escapeHtml(it.title)}</strong>
                     <span class="sheet-sub">${it.priorityLabel} • ${it.body}</span>
                   </div>
                   <span class="notif-queue-time">${it.timeLabel}</span>
@@ -9116,7 +9407,7 @@ body, .topbar, .side-panel, .journey-stage {
           <div class="card-title" style="margin-bottom:2px;">${Icons.book(15)} قانوني ومعلومات التطبيق</div>
           <button type="button" id="tool-privacy" class="btn-secondary" style="text-align:right;">سياسة الخصوصية</button>
           <button type="button" id="tool-terms" class="btn-secondary" style="text-align:right;">شروط الاستخدام وبيانات الناشر</button>
-          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v19.1 • أوفلاين + سحابي</div>
+          <div class="sheet-sub" style="text-align:center;margin-top:4px;font-size:11px;opacity:0.85;">رفيق التثبيت • الإصدار v20.1 • أوفلاين + سحابي</div>
         </div>
       `;
 
@@ -9343,7 +9634,7 @@ body, .topbar, .side-panel, .journey-stage {
           openAppDialog({
             title: 'شروط الاستخدام وبيانات الناشر',
             bullets: [
-              'تطبيق «رفيق التثبيت» (الإصدار v19.7) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
+              'تطبيق «رفيق التثبيت» (الإصدار v20.1) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
               'إشراف وتطوير: أ/ عبدالله حمدي.',
               'التطبيق مخصص للاستخدام الشخصي والتعليمي.'
             ],
@@ -9367,6 +9658,16 @@ body, .topbar, .side-panel, .journey-stage {
           showToast('تم تحديث استراتيجية المراجعة وتعديل ورد اليوم تلقائياً ✦');
         });
       });
+      host.querySelectorAll('[data-rev-pages]').forEach((b) => {
+        b.addEventListener('click', async () => {
+          const val = Number(b.getAttribute('data-rev-pages'));
+          state = Engine.updateDailyReviewTarget(state, val, today);
+          await saveState();
+          refreshAll();
+          showToast(val > 0 ? `تم ضبط مقدار المراجعة اليومي على ${val} وجه ✦` : 'تم ضبط مقدار المراجعة اليومي تلقائياً حسب وقتك ✦');
+        });
+      });
+      if ($('btn-khatim-inline-edit')) $('btn-khatim-inline-edit').addEventListener('click', openKhatimModal);
       host.querySelectorAll('[data-ind-style]').forEach((b) => {
         b.addEventListener('click', async () => {
           state.profile.indicatorStyle = b.getAttribute('data-ind-style');
@@ -9523,12 +9824,15 @@ body, .topbar, .side-panel, .journey-stage {
           surahId: s.id,
           mistakes,
           minutes: mins,
+          juz: taskHint && taskHint.juz ? taskHint.juz : undefined,
+          khatimJuz: taskHint && taskHint.khatimJuz ? taskHint.khatimJuz : undefined,
+          isNearTie: Boolean(taskHint && taskHint.isNearTie),
           bundleSurahIds: taskHint && taskHint.bundleSurahIds ? taskHint.bundleSurahIds : undefined,
           segFromPage: taskHint && taskHint.segFromPage ? taskHint.segFromPage : undefined,
           segToPage: taskHint && taskHint.segToPage ? taskHint.segToPage : undefined
         }, today);
-        if (res.rejected) {
-          showToast(res.reason || 'ابدأ بحفظ السورة أولاً قبل مراجعتها');
+        if (res.error || res.rejected) {
+          showToast(res.error || res.reason || 'ابدأ بحفظ السورة أولاً قبل مراجعتها');
           return;
         }
         state = res.state;
@@ -9541,7 +9845,7 @@ body, .topbar, .side-panel, .journey-stage {
         refreshAll();
 
         confirmSummary = {
-          title: `تم اعتماد مراجعة سورة ${s.name} ✓`,
+          title: `تم اعتماد مراجعة ${(taskHint && (taskHint.khatimJuz || taskHint.bundleSurahIds)) ? taskHint.surahName : `سورة ${s.name}`} ✓`,
           detail: `ارتفع ثبات السورة من ${prevPct}% إلى ${afterPct}% • المراجعة القادمة: ${updatedRec ? updatedRec.nextReview : 'قريباً'}.`,
           points: res.pointsEarned || 20
         };
@@ -10336,11 +10640,86 @@ body, .topbar, .side-panel, .journey-stage {
   }
 
   // ---------- Dedicated Khatim Plan Modal ----------
+  function openQuickReviewModal(taskItem) {
+    if (!taskItem) return;
+    closeModals();
+    const modal = $('app-dialog-modal');
+    if (!modal) return;
+    const today = Engine.getLocalDateKey();
+    const titleLbl = (taskItem.surahName.startsWith('الجزء') || taskItem.surahName.startsWith('من ')) ? taskItem.surahName : `سورة ${taskItem.surahName}`;
+    modal.innerHTML = `
+      <div class="sheet" style="max-width:440px;">
+        <div class="sheet-header">
+          <div>
+            <h2 class="sheet-title">${Icons.check(17)} تقييم سريع — ${escapeHtml(titleLbl)}</h2>
+            <div class="sheet-sub">${escapeHtml(taskItem.detail || 'اختر مستوى إتقانك لاعتماد المراجعة فوراً بدون مؤقت')}</div>
+          </div>
+          <button type="button" class="icon-btn" id="close-qrev">${Icons.close(15)}</button>
+        </div>
+        <div class="card" style="display:grid;gap:8px;">
+          <button type="button" class="option-card" data-qmist="0" style="text-align:right;">
+            <div class="opt-head" style="color:var(--mint);">✦ متقن تماماً (٠ أخطاء)</div>
+            <span class="sheet-sub">تباعد طويل وثبات مرتفع</span>
+          </button>
+          <button type="button" class="option-card" data-qmist="2" style="text-align:right;">
+            <div class="opt-head" style="color:var(--gold-bright);">◈ جيد جداً (١–٢ خطأ يسير)</div>
+            <span class="sheet-sub">تثبيت متوازن ومراجعة قادمة مريحة</span>
+          </button>
+          <button type="button" class="option-card" data-qmist="4" style="text-align:right;">
+            <div class="opt-head" style="color:#fbbf24;">○ يحتاج تثبيتاً (٣–٤ أخطاء)</div>
+            <span class="sheet-sub">يعود للمراجعة خلال أيام قريبة</span>
+          </button>
+          <button type="button" class="option-card" data-qmist="6" style="text-align:right;">
+            <div class="opt-head" style="color:#f87171;">↺ تعثّر / إعادة غداً (٥+ أخطاء)</div>
+            <span class="sheet-sub">يُثبّت نفس المقطع غداً بلا ضغط</span>
+          </button>
+        </div>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn-secondary" id="cancel-qrev">إلغاء</button>
+        </div>
+      </div>
+    `;
+    modal.classList.add('open');
+    const closeMe = () => { modal.classList.remove('open'); modal.innerHTML = ''; };
+    if ($('close-qrev')) $('close-qrev').addEventListener('click', closeMe);
+    if ($('cancel-qrev')) $('cancel-qrev').addEventListener('click', closeMe);
+    modal.querySelectorAll('[data-qmist]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const mistakes = Number(btn.getAttribute('data-qmist'));
+        captureUndo(`مراجعة ${titleLbl}`);
+        const res = Engine.logReview(state, {
+          surahId: taskItem.surahId,
+          mistakes,
+          minutes: taskItem.estMinutes || 8,
+          juz: taskItem.juz,
+          khatimJuz: taskItem.khatimJuz,
+          isNearTie: Boolean(taskItem.isNearTie),
+          bundleSurahIds: taskItem.bundleSurahIds,
+          segFromPage: taskItem.segFromPage,
+          segToPage: taskItem.segToPage
+        }, today);
+        if (res.error || res.rejected) {
+          showToast(res.error || res.reason || 'تعذّر تسجيل المراجعة');
+          return;
+        }
+        state = res.state;
+        const hab = Engine.getTodayHabits(state, today);
+        const hRevItem = hab.items.find((i) => i.id === 'h_rev');
+        if (hRevItem && !hRevItem.done) state = Engine.toggleHabit(state, 'h_rev', today);
+        await saveState();
+        closeMe();
+        refreshAll();
+        triggerIslandCelebration(taskItem.juz || selectedJuz);
+        showToast(`تم اعتماد مراجعة ${titleLbl} ✓ (+${res.pointsEarned || 20} نقطة)`, { undoLabel: 'تراجع ↶' });
+      });
+    });
+  }
+
   function openKhatimModal() {
     closeModals();
     const modal = $('khatim-modal');
-    const kp = state.khatimPlan || { mode: 'maintain', dailyJuz: 1, strongJuzList: [] };
-    const draft = { mode: kp.mode || 'maintain', dailyJuz: kp.dailyJuz || 1, strong: new Set(kp.strongJuzList || []) };
+    const kp = state.khatimPlan || { mode: 'maintain', dailyJuz: 1, cursorJuz: 1, strongJuzList: [] };
+    const draft = { mode: kp.mode || 'maintain', dailyJuz: kp.dailyJuz || 1, startJuz: kp.cursorJuz || 1, strong: new Set(kp.strongJuzList || []) };
 
     function drawKhatim() {
       const juzGrid = Array.from({ length: 30 }, (_, i) => i + 1).map((j) =>
@@ -10374,6 +10753,14 @@ body, .topbar, .side-panel, .journey-stage {
               <button type="button" class="pill-btn ${draft.dailyJuz === 5 ? 'active' : ''}" data-kd="5">٥ أجزاء (تحزيب أسبوعي)</button>
             </div>
           </div>
+          <div class="card">
+            <div class="card-title">ابدأ الختمة من الجزء (تعديل بدون مسح تقدمك السابق):</div>
+            <div style="display:flex;align-items:center;gap:8px;margin-top:6px;">
+              <select id="khatim-start-juz" class="field-input" style="flex:1;">
+                ${Array.from({ length: 30 }, (_, i) => i + 1).map((j) => `<option value="${j}" ${draft.startJuz === j ? 'selected' : ''}>الجزء ${j}</option>`).join('')}
+              </select>
+            </div>
+          </div>
           ${draft.mode === 'restore' ? `
             <div class="card">
               <div class="card-title">حدد الأجزاء المتقنة حالياً (والباقي يدخل خطة الترميم)</div>
@@ -10397,8 +10784,9 @@ body, .topbar, .side-panel, .journey-stage {
         if (draft.strong.has(j)) draft.strong.delete(j); else draft.strong.add(j);
         drawKhatim();
       }));
+      if ($('khatim-start-juz')) $('khatim-start-juz').addEventListener('change', (ev) => { draft.startJuz = Number(ev.target.value) || 1; });
       $('save-khatim').addEventListener('click', async () => {
-        state = Engine.applyKhatimPlan(state, { mode: draft.mode, dailyJuz: draft.dailyJuz, strongJuzList: Array.from(draft.strong) }, Engine.getLocalDateKey());
+        state = Engine.applyKhatimPlan(state, { mode: draft.mode, dailyJuz: draft.dailyJuz, startJuz: draft.startJuz, strongJuzList: Array.from(draft.strong) }, Engine.getLocalDateKey());
         await saveState();
         closeModals();
         refreshAll();
@@ -10643,7 +11031,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=19.7').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=20.1').catch(function () {});
     }
   </script>
 </body>
