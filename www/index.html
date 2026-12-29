@@ -5629,6 +5629,48 @@ body, .topbar, .side-panel, .journey-stage {
     activeTimers = [];
   }
 
+  function buildUpcomingNativeSchedule(state, nowDate) {
+    const now = nowDate instanceof Date ? nowDate : new Date();
+    const upcoming = [];
+    let nextId = 1801;
+    for (let dayOffset = 0; dayOffset <= 6; dayOffset += 1) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 6, 0, 0);
+      const dayPlan = buildSmartNotificationPlan(state, d);
+      if (dayPlan.suppressed || !dayPlan.items.length) continue;
+      dayPlan.items.forEach((item) => {
+        if (nextId > 1848) return;
+        const fireAt = new Date(
+          d.getFullYear(), d.getMonth(), d.getDate(),
+          Math.floor(item.minuteOfDay / 60), item.minuteOfDay % 60, 0
+        );
+        if (fireAt.getTime() <= now.getTime() + 15000) return;
+        upcoming.push({
+          id: nextId++,
+          title: item.title,
+          body: item.body,
+          channelId: ANDROID_CHANNEL_ID,
+          smallIcon: 'ic_stat_rafiq',
+          iconColor: '#F6D586',
+          schedule: { at: fireAt, allowWhileIdle: true },
+          extra: { targetMode: item.targetMode, targetTab: item.targetTab }
+        });
+      });
+    }
+    return upcoming;
+  }
+
+  async function getNativePendingCount() {
+    if (!isCapacitorLocalAvailable()) return -1;
+    try {
+      const LocalNotifications = window.Capacitor.Plugins.LocalNotifications;
+      if (LocalNotifications.getPending) {
+        const res = await LocalNotifications.getPending();
+        return Array.isArray(res && res.notifications) ? res.notifications.length : 0;
+      }
+    } catch (_) {}
+    return -1;
+  }
+
   async function syncSchedule(state) {
     clearWebTimers();
     const cfg = state && state.profile && state.profile.notifications;
@@ -5636,7 +5678,7 @@ body, .topbar, .side-panel, .journey-stage {
       if (isCapacitorLocalAvailable()) {
         try {
           await window.Capacitor.Plugins.LocalNotifications.cancel({
-            notifications: Array.from({ length: 24 }, (_, i) => ({ id: 1801 + i }))
+            notifications: Array.from({ length: 50 }, (_, i) => ({ id: 1801 + i }))
           });
         } catch (_) {}
       }
@@ -5644,14 +5686,8 @@ body, .topbar, .side-panel, .journey-stage {
     }
 
     const now = new Date();
-    const plan = buildSmartNotificationPlan(state, now);
-    if (plan.suppressed || !plan.items.length) {
-      return { scheduled: 0, mode: 'suppressed', reason: plan.reason };
-    }
 
-    const nowMins = now.getHours() * 60 + now.getMinutes();
-
-    // Path 1: Native Android / Capacitor OS-Level Offline Alarms (Today + Next 3 Days!)
+    // Path 1: Native Android / Capacitor OS-Level Offline Alarms (Always schedules next 7 days, even if today is Rest/Done!)
     if (isCapacitorLocalAvailable()) {
       try {
         const permStatus = await ensureNativeChannelAndPermission();
@@ -5659,46 +5695,37 @@ body, .topbar, .side-panel, .journey-stage {
           return { scheduled: 0, mode: 'permission_needed' };
         }
         const LocalNotifications = window.Capacitor.Plugins.LocalNotifications;
-        const cancelIds = [];
-        for (let cid = 1801; cid <= 1824; cid += 1) cancelIds.push({ id: cid });
-        await LocalNotifications.cancel({ notifications: cancelIds });
+        try {
+          const cancelIds = Array.from({ length: 50 }, (_, i) => ({ id: 1801 + i }));
+          await LocalNotifications.cancel({ notifications: cancelIds });
+        } catch (_) {}
 
-        const upcoming = [];
-        let nextId = 1801;
-        for (let dayOffset = 0; dayOffset <= 3; dayOffset += 1) {
-          const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + dayOffset, 6, 0, 0);
-          const dayPlan = buildSmartNotificationPlan(state, d);
-          if (dayPlan.suppressed || !dayPlan.items.length) continue;
-          dayPlan.items.forEach((item) => {
-            const fireAt = new Date(
-              d.getFullYear(), d.getMonth(), d.getDate(),
-              Math.floor(item.minuteOfDay / 60), item.minuteOfDay % 60, 0
-            );
-            if (fireAt.getTime() <= now.getTime() + 15000) return;
-            upcoming.push({
-              id: nextId++,
-              title: item.title,
-              body: item.body,
-              channelId: ANDROID_CHANNEL_ID,
-              smallIcon: 'ic_stat_rafiq',
-              iconColor: '#F6D586',
-              schedule: { at: fireAt, allowWhileIdle: true },
-              extra: { targetMode: item.targetMode, targetTab: item.targetTab }
-            });
-          });
-        }
+        const upcoming = buildUpcomingNativeSchedule(state, now);
         if (upcoming.length) {
-          await LocalNotifications.schedule({ notifications: upcoming });
+          try {
+            await LocalNotifications.schedule({ notifications: upcoming });
+          } catch (_) {
+            // Fallback without allowWhileIdle if OEM restricts exact-idle alarms
+            const fallback = upcoming.map((u) => Object.assign({}, u, { schedule: { at: u.schedule.at } }));
+            await LocalNotifications.schedule({ notifications: fallback });
+          }
         }
         return { scheduled: upcoming.length, mode: 'capacitor_native' };
-      } catch (_) {}
+      } catch (err) {
+        return { scheduled: 0, mode: 'error', error: String((err && err.message) || err) };
+      }
     }
 
     // Path 2: Offline Web / PWA Service Worker Timers
+    const plan = buildSmartNotificationPlan(state, now);
+    if (plan.suppressed || !plan.items.length) {
+      return { scheduled: 0, mode: 'suppressed', reason: plan.reason };
+    }
     if (typeof Notification === 'undefined' || Notification.permission !== 'granted') {
       return { scheduled: 0, mode: 'permission_needed' };
     }
 
+    const nowMins = now.getHours() * 60 + now.getMinutes();
     let scheduled = 0;
     plan.items.forEach((item) => {
       if (wasSent(plan.dateKey, item.id)) return;
@@ -5771,6 +5798,8 @@ body, .topbar, .side-panel, .journey-stage {
     getPermissionStatus,
     requestPermission,
     syncSchedule,
+    buildUpcomingNativeSchedule,
+    getNativePendingCount,
     sendTestNotification,
     isCapacitorLocalAvailable
   };
@@ -9314,7 +9343,7 @@ body, .topbar, .side-panel, .journey-stage {
           openAppDialog({
             title: 'شروط الاستخدام وبيانات الناشر',
             bullets: [
-              'تطبيق «رفيق التثبيت» (الإصدار v19.6) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
+              'تطبيق «رفيق التثبيت» (الإصدار v19.7) أداة مساعدة مجانية لتنظيم حفظ ومراجعة القرآن الكريم وورد القراءة والعادات اليومية.',
               'إشراف وتطوير: أ/ عبدالله حمدي.',
               'التطبيق مخصص للاستخدام الشخصي والتعليمي.'
             ],
@@ -10482,6 +10511,9 @@ body, .topbar, .side-panel, .journey-stage {
     selectedJuz = (state.profile && state.profile.activeJuz) || 1;
 
     refreshAll();
+    if (Notif && state && state.profile && state.profile.notifications && state.profile.notifications.enabled) {
+      try { Notif.syncSchedule(state); } catch (_) {}
+    }
 
     document.querySelectorAll('.panel-tab').forEach((t) => {
       t.addEventListener('click', () => { activeTab = t.getAttribute('data-tab'); refreshAll(); });
@@ -10611,7 +10643,7 @@ body, .topbar, .side-panel, .journey-stage {
 </script>
   <script>
     if ('serviceWorker' in navigator && location.protocol === 'https:') {
-      navigator.serviceWorker.register('sw.js?v=19.6').catch(function () {});
+      navigator.serviceWorker.register('sw.js?v=19.7').catch(function () {});
     }
   </script>
 </body>
