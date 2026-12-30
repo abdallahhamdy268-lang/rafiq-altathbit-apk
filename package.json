@@ -1,6 +1,6 @@
 {
   "name": "rafiq-altathbit",
-  "version": "20.1.0",
+  "version": "21.2.0",
   "description": "رفيق التثبيت v19.1 — واجهة موبايل أصلية بشريط سفلي + مزامنة Firebase + أيقونة رسمية + إشعارات خارجية",
   "private": true,
   "scripts": {
